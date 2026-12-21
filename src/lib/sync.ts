@@ -3,12 +3,12 @@
 // an outbox; a sync pushes the queued records and pulls everything newer than the last seq.
 // Conflicts: newer updated_at wins per record. Review logs are append-only, so they merge.
 import { db } from './db';
-import type { CardRecord, Entry, ReviewLogRecord, Settings } from './types';
+import type { CardRecord, Entry, Note, ReviewLogRecord, Settings } from './types';
 
 export const FUNCTIONS_URL = 'https://qosmmsyxmucjrsnugful.supabase.co/functions/v1';
 const PUBLISHABLE_KEY = 'sb_publishable_NVzV9ABgFzi62nfi51NOpA_E2fzAUSv';
 
-export type Kind = 'entry' | 'card' | 'log' | 'settings';
+export type Kind = 'entry' | 'note' | 'card' | 'log' | 'settings';
 interface Row {
   kind: Kind;
   id: string;
@@ -79,6 +79,10 @@ async function rowFor(kind: Kind, id: string): Promise<Row> {
     const e = await d.get('entries', id);
     return { kind, id, data: e ?? null, updated_at: e?.updatedAt ?? now };
   }
+  if (kind === 'note') {
+    const n = await d.get('notes', id);
+    return { kind, id, data: n ?? null, updated_at: n?.updatedAt ?? now };
+  }
   if (kind === 'card') {
     const c = await d.get('cards', id);
     return { kind, id, data: c ?? null, updated_at: c ? c.updatedAt ?? c.last_review ?? now : now };
@@ -95,16 +99,16 @@ async function rowFor(kind: Kind, id: string): Promise<Row> {
 
 async function allKeys(): Promise<string[]> {
   const d = await db();
-  const [e, c, l] = await Promise.all([d.getAllKeys('entries'), d.getAllKeys('cards'), d.getAllKeys('logs')]);
-  return [...e.map((k) => `entry|${k}`), ...c.map((k) => `card|${k}`), ...l.map((k) => `log|${k}`), 'settings|main', 'settings|clearedWrong'];
+  const [e, n, c, l] = await Promise.all([d.getAllKeys('entries'), d.getAllKeys('notes'), d.getAllKeys('cards'), d.getAllKeys('logs')]);
+  return [...e.map((k) => `entry|${k}`), ...n.map((k) => `note|${k}`), ...c.map((k) => `card|${k}`), ...l.map((k) => `log|${k}`), 'settings|main', 'settings|clearedWrong'];
 }
 
 /** Applies pulled rows where they are newer than the local copy. Returns true if anything changed. */
 async function apply(rows: Row[]): Promise<boolean> {
   if (!rows.length) return false;
   const d = await db();
-  const tx = d.transaction(['entries', 'cards', 'logs', 'kv'], 'readwrite');
-  const E = tx.objectStore('entries'), C = tx.objectStore('cards'), L = tx.objectStore('logs'), KV = tx.objectStore('kv');
+  const tx = d.transaction(['entries', 'notes', 'cards', 'logs', 'kv'], 'readwrite');
+  const E = tx.objectStore('entries'), N = tx.objectStore('notes'), C = tx.objectStore('cards'), L = tx.objectStore('logs'), KV = tx.objectStore('kv');
   let changed = false;
   for (const r of rows) {
     if (r.kind === 'entry') {
@@ -112,6 +116,12 @@ async function apply(rows: Row[]): Promise<boolean> {
       if (cur && cur.updatedAt > r.updated_at) continue;
       if (r.data) await E.put(r.data as Entry);
       else if (cur) await E.delete(r.id);
+      else continue;
+    } else if (r.kind === 'note') {
+      const cur = await N.get(r.id);
+      if (cur && cur.updatedAt > r.updated_at) continue;
+      if (r.data) await N.put(r.data as Note);
+      else if (cur) await N.delete(r.id);
       else continue;
     } else if (r.kind === 'card') {
       const cur = await C.get(r.id);

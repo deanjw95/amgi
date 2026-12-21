@@ -52,7 +52,7 @@ function SyncSection() {
       <div className="field">
         <label>동기화 코드</label>
         <code style={{ fontSize: 17, letterSpacing: 0.5, background: 'var(--surface-2)', borderRadius: 12, padding: '10px 12px', wordBreak: 'break-all' }}>{key}</code>
-        <span className="note">이 코드가 있으면 누구나 단어장에 들어올 수 있어요. 내 기기끼리만 주고받으세요.</span>
+        <span className="note">이 코드가 있으면 누구나 암기장에 들어올 수 있어요. 내 기기끼리만 주고받으세요.</span>
       </div>
       <div className="tiles">
         <button className="btn ghost" style={{ background: 'var(--surface-2)' }} onClick={() => copy(key, '코드를 복사했어요.')}>코드 복사</button>
@@ -138,8 +138,12 @@ export default function Settings() {
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <h2 className="h2">학습</h2>
         <div className="field">
-          <label htmlFor="npd">하루 새 단어</label>
+          <label htmlFor="npd">하루 새 단어 (토익)</label>
           <input id="npd" className="input" type="number" min={1} max={200} value={s.newPerDay} onChange={(e) => saveSettings({ newPerDay: Math.max(1, Math.min(200, Number(e.target.value) || 1)) })} />
+        </div>
+        <div className="field">
+          <label htmlFor="nnpd">하루 새 카드 (통신)</label>
+          <input id="nnpd" className="input" type="number" min={1} max={200} value={s.noteNewPerDay} onChange={(e) => saveSettings({ noteNewPerDay: Math.max(1, Math.min(200, Number(e.target.value) || 1)) })} />
         </div>
         <div className="field">
           <label htmlFor="ret">목표 기억률 {Math.round(s.retention * 100)}%</label>

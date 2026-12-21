@@ -3,7 +3,8 @@ import * as store from './db';
 import * as sync from './sync';
 import { splitEntries } from './words';
 import { gradeCard, LEECH_LAPSES, MASTERED_DAYS, startOfDay } from './srs';
-import { DEFAULT_SETTINGS, type CardRecord, type ExamplesStatus, type Entry, type Grade, type ReviewLogRecord, type Settings } from './types';
+import { compareNotes } from './notes';
+import { DEFAULT_SETTINGS, type CardRecord, type ExamplesStatus, type Entry, type Grade, type Note, type ReviewLogRecord, type Settings } from './types';
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
@@ -51,7 +52,16 @@ interface Ctx {
   syncNow: () => Promise<void>;
   startSync: (key: string, create: boolean) => Promise<void>;
   stopSync: () => Promise<void>;
+  /** The 통신 deck. Its cards and logs share the stores above, keyed by the note id. */
+  notes: Note[];
+  dueNotes: Note[];
+  newNotesToday: Note[];
+  addNotes: (list: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>[]) => Promise<void>;
+  updateNote: (id: string, patch: Partial<Omit<Note, 'id'>>) => Promise<void>;
+  removeNote: (id: string) => Promise<void>;
 }
+
+const isNoteId = (id: string) => id.startsWith('n:');
 
 const C = createContext<Ctx | null>(null);
 
@@ -64,6 +74,7 @@ export function useVocab() {
 export function VocabProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
   const [cards, setCards] = useState<Map<string, CardRecord>>(new Map());
   const [logs, setLogs] = useState<ReviewLogRecord[]>([]);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
@@ -101,6 +112,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     }
     const list = d.entries;
     setEntries(list.sort((a, b) => a.createdAt - b.createdAt));
+    setNotes(d.notes.sort(compareNotes));
     setCards(new Map(d.cards.map((c) => [c.id, c])));
     setLogs(d.logs.sort((a, b) => a.reviewedAt - b.reviewedAt));
     setSettings({ ...DEFAULT_SETTINGS, ...(d.settings ?? {}) });
@@ -157,8 +169,15 @@ export function VocabProvider({ children }: { children: ReactNode }) {
   const derived = useMemo(() => {
     const firstSeen = new Map<string, number>();
     for (const l of logs) if (!firstSeen.has(l.entryId)) firstSeen.set(l.entryId, l.reviewedAt);
-    const introducedToday = [...firstSeen.values()].filter((t) => t >= today).length;
+    let introducedToday = 0, notesIntroducedToday = 0;
+    for (const [id, t] of firstSeen) if (t >= today) isNoteId(id) ? notesIntroducedToday++ : introducedToday++;
     const newLeftToday = Math.max(0, settings.newPerDay - introducedToday);
+    const dueNotes = notes
+      .filter((n) => cards.has(n.id) && cards.get(n.id)!.due <= now)
+      .sort((a, b) => cards.get(a.id)!.due - cards.get(b.id)!.due);
+    const newNotesToday = notes
+      .filter((n) => !cards.has(n.id))
+      .slice(0, Math.max(0, (settings.noteNewPerDay ?? 15) - notesIntroducedToday));
     const dueEntries = entries
       .filter((e) => cards.has(e.id) && cards.get(e.id)!.due <= now)
       .sort((a, b) => cards.get(a.id)!.due - cards.get(b.id)!.due);
@@ -182,8 +201,8 @@ export function VocabProvider({ children }: { children: ReactNode }) {
       streak++;
       d = startOfDay(d - 12 * 3_600_000);
     }
-    return { dueEntries, newEntriesToday, newLeftToday, wrong, streak };
-  }, [entries, cards, logs, settings.newPerDay, clearedWrong, now, today]);
+    return { dueEntries, newEntriesToday, newLeftToday, wrong, streak, dueNotes, newNotesToday };
+  }, [entries, notes, cards, logs, settings.newPerDay, settings.noteNewPerDay, clearedWrong, now, today]);
 
   const isMastered = useCallback((id: string) => (cards.get(id)?.scheduled_days ?? 0) >= MASTERED_DAYS, [cards]);
 
@@ -259,18 +278,51 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     queueSync();
   }, [settings, queueSync]);
 
+  const addNotes = useCallback<Ctx['addNotes']>(async (list) => {
+    const t = Date.now();
+    const full: Note[] = list.map((n, i) => ({ ...n, id: `n:${uid()}`, createdAt: t + i, updatedAt: t }));
+    setNotes((x) => [...x, ...full].sort(compareNotes));
+    await store.putNotes(full);
+    await sync.mark('note', full.map((n) => n.id));
+    queueSync();
+  }, [queueSync]);
+
+  const updateNote = useCallback<Ctx['updateNote']>(async (id, patch) => {
+    const cur = notes.find((n) => n.id === id);
+    if (!cur) return;
+    const next: Note = { ...cur, ...patch, id, updatedAt: Date.now() };
+    setNotes((x) => x.map((n) => (n.id === id ? next : n)).sort(compareNotes));
+    await store.putNotes([next]);
+    await sync.mark('note', [id]);
+    queueSync();
+  }, [notes, queueSync]);
+
+  const removeNote = useCallback(async (id: string) => {
+    setNotes((x) => x.filter((n) => n.id !== id));
+    setCards((m) => {
+      const n = new Map(m);
+      n.delete(id);
+      return n;
+    });
+    await store.deleteNote(id);
+    await Promise.all([sync.mark('note', [id]), sync.mark('card', [id])]);
+    queueSync();
+  }, [queueSync]);
+
   const exportBackup = useCallback(
-    () => JSON.stringify({ app: 'toeic-vocab', version: 2, exportedAt: new Date().toISOString(), entries, cards: [...cards.values()], logs, settings, clearedWrong }),
-    [entries, cards, logs, settings, clearedWrong]
+    () => JSON.stringify({ app: 'toeic-vocab', version: 3, exportedAt: new Date().toISOString(), entries, notes, cards: [...cards.values()], logs, settings, clearedWrong }),
+    [entries, notes, cards, logs, settings, clearedWrong]
   );
 
   const importBackup = useCallback(async (json: string) => {
     const d = JSON.parse(json);
     if (d?.app !== 'toeic-vocab' || !Array.isArray(d.entries)) throw new Error('이 앱의 백업 파일이 아닙니다.');
     const s: Settings = { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) };
-    await store.replaceAll({ entries: d.entries, cards: d.cards ?? [], logs: d.logs ?? [], settings: s });
+    const importedNotes: Note[] = Array.isArray(d.notes) ? d.notes : [];
+    await store.replaceAll({ entries: d.entries, notes: importedNotes, cards: d.cards ?? [], logs: d.logs ?? [], settings: s });
     await store.setKv('clearedWrong', d.clearedWrong ?? {});
     setEntries([...d.entries].sort((a: Entry, b: Entry) => a.createdAt - b.createdAt));
+    setNotes([...importedNotes].sort(compareNotes));
     setCards(new Map((d.cards ?? []).map((c: CardRecord) => [c.id, c])));
     setLogs(d.logs ?? []);
     setSettings(s);
@@ -279,6 +331,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     await Promise.all([store.setKv('mainAt', t), store.setKv('clearedWrongAt', t)]);
     await Promise.all([
       sync.mark('entry', d.entries.map((e: Entry) => e.id)),
+      sync.mark('note', importedNotes.map((n) => n.id)),
       sync.mark('card', (d.cards ?? []).map((c: CardRecord) => c.id)),
       sync.mark('log', (d.logs ?? []).map((l: ReviewLogRecord) => l.id)),
       sync.mark('settings', ['main', 'clearedWrong']),
@@ -331,6 +384,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     ready, entries, cards, logs, settings, ...derived, isMastered,
     grade, addEntries, removeEntry, updateEntry, reencounter, clearWrong, saveSettings, exportBackup, importBackup, resetProgress,
     syncStatus, syncNow, startSync, stopSync, examples, requestExamples,
+    notes, addNotes, updateNote, removeNote,
   };
   return <C.Provider value={value}>{children}</C.Provider>;
 }

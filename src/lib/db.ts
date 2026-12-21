@@ -1,8 +1,9 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { CardRecord, Entry, ReviewLogRecord, Settings } from './types';
+import type { CardRecord, Entry, Note, ReviewLogRecord, Settings } from './types';
 
 interface VocabDB extends DBSchema {
   entries: { key: string; value: Entry };
+  notes: { key: string; value: Note };
   cards: { key: string; value: CardRecord };
   logs: { key: string; value: ReviewLogRecord; indexes: { byEntry: string } };
   kv: { key: string; value: unknown };
@@ -12,13 +13,16 @@ let dbp: Promise<IDBPDatabase<VocabDB>> | null = null;
 
 export function db() {
   if (!dbp) {
-    dbp = openDB<VocabDB>('toeic-vocab', 1, {
-      upgrade(d) {
-        d.createObjectStore('entries', { keyPath: 'id' });
-        d.createObjectStore('cards', { keyPath: 'id' });
-        const logs = d.createObjectStore('logs', { keyPath: 'id' });
-        logs.createIndex('byEntry', 'entryId');
-        d.createObjectStore('kv');
+    dbp = openDB<VocabDB>('toeic-vocab', 2, {
+      upgrade(d, oldVersion) {
+        if (oldVersion < 1) {
+          d.createObjectStore('entries', { keyPath: 'id' });
+          d.createObjectStore('cards', { keyPath: 'id' });
+          const logs = d.createObjectStore('logs', { keyPath: 'id' });
+          logs.createIndex('byEntry', 'entryId');
+          d.createObjectStore('kv');
+        }
+        if (oldVersion < 2) d.createObjectStore('notes', { keyPath: 'id' });
       },
     });
   }
@@ -27,19 +31,31 @@ export function db() {
 
 export async function loadAll() {
   const d = await db();
-  const [entries, cards, logs, settings, seeded] = await Promise.all([
+  const [entries, notes, cards, logs, settings, seeded] = await Promise.all([
     d.getAll('entries'),
+    d.getAll('notes'),
     d.getAll('cards'),
     d.getAll('logs'),
     d.get('kv', 'settings') as Promise<Partial<Settings> | undefined>,
     d.get('kv', 'seeded') as Promise<boolean | undefined>,
   ]);
-  return { entries, cards, logs, settings, seeded: !!seeded };
+  return { entries, notes, cards, logs, settings, seeded: !!seeded };
 }
 
 export async function putEntries(list: Entry[]) {
   const tx = (await db()).transaction('entries', 'readwrite');
   await Promise.all([...list.map((e) => tx.store.put(e)), tx.done]);
+}
+
+export async function putNotes(list: Note[]) {
+  const tx = (await db()).transaction('notes', 'readwrite');
+  await Promise.all([...list.map((n) => tx.store.put(n)), tx.done]);
+}
+
+export async function deleteNote(id: string) {
+  const d = await db();
+  const tx = d.transaction(['notes', 'cards'], 'readwrite');
+  await Promise.all([tx.objectStore('notes').delete(id), tx.objectStore('cards').delete(id), tx.done]);
 }
 
 export async function deleteEntry(id: string) {
@@ -81,13 +97,14 @@ export async function clearProgress() {
   await Promise.all([tx.objectStore('cards').clear(), tx.objectStore('logs').clear(), tx.done]);
 }
 
-export async function replaceAll(data: { entries: Entry[]; cards: CardRecord[]; logs: ReviewLogRecord[]; settings?: Settings }) {
+export async function replaceAll(data: { entries: Entry[]; notes?: Note[]; cards: CardRecord[]; logs: ReviewLogRecord[]; settings?: Settings }) {
   const d = await db();
-  const tx = d.transaction(['entries', 'cards', 'logs', 'kv'], 'readwrite');
-  const e = tx.objectStore('entries'), c = tx.objectStore('cards'), l = tx.objectStore('logs'), kv = tx.objectStore('kv');
-  await Promise.all([e.clear(), c.clear(), l.clear()]);
+  const tx = d.transaction(['entries', 'notes', 'cards', 'logs', 'kv'], 'readwrite');
+  const e = tx.objectStore('entries'), n = tx.objectStore('notes'), c = tx.objectStore('cards'), l = tx.objectStore('logs'), kv = tx.objectStore('kv');
+  await Promise.all([e.clear(), n.clear(), c.clear(), l.clear()]);
   await Promise.all([
     ...data.entries.map((x) => e.put(x)),
+    ...(data.notes ?? []).map((x) => n.put(x)),
     ...data.cards.map((x) => c.put(x)),
     ...data.logs.map((x) => l.put(x)),
     data.settings ? kv.put(data.settings, 'settings') : Promise.resolve(),

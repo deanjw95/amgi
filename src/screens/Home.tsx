@@ -1,10 +1,12 @@
 import type { Go } from '../App';
 import { useVocab } from '../lib/store';
 import { Icon } from '../ui';
+import type { Deck } from '../lib/types';
+import DeckSwitch from './telecom/DeckSwitch';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
-export default function Home({ go }: { go: Go }) {
+export default function Home({ go, deck, setDeck }: { go: Go; deck: Deck; setDeck: (d: Deck) => void }) {
   const { entries, cards, dueEntries, newEntriesToday, wrong, streak, isMastered } = useVocab();
   const todayList = [...dueEntries, ...newEntriesToday];
   const minutes = Math.max(1, Math.round(todayList.length * 0.25));
@@ -29,6 +31,8 @@ export default function Home({ go }: { go: Go }) {
           </span>
         )}
       </div>
+
+      <DeckSwitch deck={deck} setDeck={setDeck} />
 
       <section className="hero" aria-label="오늘의 학습">
         <div className="row" style={{ alignItems: 'flex-start' }}>

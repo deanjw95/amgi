@@ -57,8 +57,38 @@ export interface ReviewLogRecord {
   mode: 'card' | 'choice' | 'typing' | 'readd';
 }
 
+/** A card of the 통신 deck: a concept question or a formula with blanks. Card and log ids are the note id. */
+export interface Note {
+  id: string; // 'n:<uuid>'
+  type: 'concept' | 'formula';
+  subject: Subject;
+  /** e.g. 'Ch1 신호와 시스템' */
+  chapter: string;
+  lecture?: number;
+  /** Concept: the question. Formula: its name, e.g. '카슨 법칙 (FM 대역폭)'. */
+  prompt: string;
+  /** Concept: the answer in the learner's own words. Formula: what the symbols mean, units, traps. */
+  answer: string;
+  /** Formula only: TeX where each part to hide is wrapped in [[ ]], e.g. B = 2([[\Delta f]] + [[f_m]]). */
+  tex?: string;
+  /** How to read the symbols aloud, e.g. 'ω₀t = 오메가 영 티'. */
+  reading?: string;
+  /** A line quoted from the lecture. */
+  quote?: string;
+  source: 'user' | 'ai' | 'seed';
+  createdAt: number;
+  updatedAt: number;
+}
+
+export const SUBJECTS = ['통신', '무선', '전자'] as const;
+export type Subject = (typeof SUBJECTS)[number];
+
+export type Deck = 'toeic' | 'telecom';
+
 export interface Settings {
   newPerDay: number;
+  /** New 통신 cards a day, counted apart from the TOEIC words. */
+  noteNewPerDay: number;
   retention: number; // 0.85 .. 0.95
   quizLength: number;
   /** Pronunciation accent; TOEIC LC mixes US, UK, Australian and Canadian speakers. */
@@ -75,6 +105,7 @@ export interface ExamplesStatus {
 
 export const DEFAULT_SETTINGS: Settings = {
   newPerDay: 20,
+  noteNewPerDay: 15,
   retention: 0.9,
   quizLength: 10,
   accent: 'us',
