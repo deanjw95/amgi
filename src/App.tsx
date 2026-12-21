@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useVocab } from './lib/store';
 import { setAccent } from './lib/audio';
-import type { Entry } from './lib/types';
+import type { Deck, Entry, Note } from './lib/types';
 import { Icon } from './ui';
 import Home from './screens/Home';
 import Study from './screens/Study';
@@ -11,6 +11,10 @@ import Words from './screens/Words';
 import AddWord from './screens/AddWord';
 import Settings from './screens/Settings';
 import Lookalike from './screens/Lookalike';
+import TelecomHome from './screens/telecom/TelecomHome';
+import NoteStudy from './screens/telecom/NoteStudy';
+import NoteEdit from './screens/telecom/NoteEdit';
+import NoteList from './screens/telecom/NoteList';
 
 export type Route =
   | { name: 'home' }
@@ -20,11 +24,25 @@ export type Route =
   | { name: 'lookalike'; group?: string }
   | { name: 'add'; word?: string; back?: Route }
   | { name: 'study'; entries: Entry[]; title: string }
-  | { name: 'quiz'; entries: Entry[]; title: string; mode?: QuizMode; pool?: Entry[] };
+  | { name: 'quiz'; entries: Entry[]; title: string; mode?: QuizMode; pool?: Entry[] }
+  | { name: 'noteList'; chapter?: string }
+  | { name: 'noteEdit'; id?: string; back?: Route }
+  | { name: 'noteStudy'; notes: Note[]; title: string };
 
 export type Go = (r: Route) => void;
 
-const TABS: { name: 'home' | 'words' | 'lookalike' | 'wrong' | 'settings'; label: string; icon: string }[] = [
+type Tab = { name: 'home' | 'words' | 'lookalike' | 'wrong' | 'settings' | 'noteList'; label: string; icon: string };
+
+const TELECOM_TABS: Tab[] = [
+  { name: 'home', label: '홈', icon: 'home' },
+  { name: 'noteList', label: '카드', icon: 'book' },
+  { name: 'settings', label: '설정', icon: 'gear' },
+];
+
+const DECK_KEY = 'deck';
+const readDeck = (): Deck => (localStorage.getItem(DECK_KEY) === 'telecom' ? 'telecom' : 'toeic');
+
+const TOEIC_TABS: Tab[] = [
   { name: 'home', label: '홈', icon: 'home' },
   { name: 'words', label: '단어장', icon: 'book' },
   { name: 'lookalike', label: '헷갈림', icon: 'twins' },
@@ -36,6 +54,13 @@ export default function App() {
   const { ready, syncStatus, startSync, settings } = useVocab();
   useEffect(() => setAccent(settings.accent ?? 'us'), [settings.accent]);
   const [route, setRoute] = useState<Route>({ name: 'home' });
+  const [deck, setDeckState] = useState<Deck>(readDeck);
+  // each deck has its own colours: 토익 blue, 통신 orange and brown
+  useEffect(() => {
+    document.documentElement.dataset.deck = deck;
+    document.querySelector('meta[name="theme-color"][media*="light"]')?.setAttribute('content', deck === 'telecom' ? '#F6EEE4' : '#F2F3F7');
+    document.querySelector('meta[name="theme-color"][media*="dark"]')?.setAttribute('content', deck === 'telecom' ? '#18110C' : '#0F1115');
+  }, [deck]);
   const [nav, setNav] = useState(0); // remounts a screen on every navigation, even to the same screen
   const go: Go = (r) => {
     window.speechSynthesis?.cancel();
@@ -44,8 +69,13 @@ export default function App() {
     window.scrollTo(0, 0);
   };
   useEffect(() => {
-    document.title = '토익 단어장';
+    document.title = '암기장';
   }, []);
+  const setDeck = (d: Deck) => {
+    localStorage.setItem(DECK_KEY, d);
+    setDeckState(d);
+    go({ name: 'home' });
+  };
 
   // A "연결 링크" from another device: …/#sync=<key>
   useEffect(() => {
@@ -63,10 +93,14 @@ export default function App() {
 
   if (!ready) return <div className="app"><div className="page empty">불러오는 중…</div></div>;
 
+  const TABS = deck === 'telecom' ? TELECOM_TABS : TOEIC_TABS;
   const showTabs = TABS.some((t) => t.name === route.name);
   return (
     <div className="app">
-      {route.name === 'home' && <Home go={go} />}
+      {route.name === 'home' && (deck === 'telecom' ? <TelecomHome go={go} deck={deck} setDeck={setDeck} /> : <Home go={go} deck={deck} setDeck={setDeck} />)}
+      {route.name === 'noteList' && <NoteList key={nav} go={go} chapter={route.chapter} />}
+      {route.name === 'noteEdit' && <NoteEdit key={nav} go={go} id={route.id} back={route.back} />}
+      {route.name === 'noteStudy' && <NoteStudy key={nav} go={go} notes={route.notes} title={route.title} />}
       {route.name === 'words' && <Words go={go} initialFilter={route.filter} />}
       {route.name === 'wrong' && <Wrong go={go} />}
       {route.name === 'settings' && <Settings />}
@@ -76,7 +110,7 @@ export default function App() {
       {route.name === 'quiz' && <Quiz key={nav} go={go} entries={route.entries} title={route.title} initialMode={route.mode} pool={route.pool} />}
       {showTabs && (
         <div className="tabbar">
-          <nav aria-label="메뉴">
+          <nav aria-label="메뉴" style={{ gridTemplateColumns: `repeat(${TABS.length}, minmax(0, 1fr))` }}>
             {TABS.map((t) => (
               <button key={t.name} aria-current={route.name === t.name ? 'page' : undefined} onClick={() => go({ name: t.name } as Route)}>
                 <Icon name={t.icon} size={22} stroke={2} />

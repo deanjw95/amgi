@@ -221,3 +221,64 @@ select.input { appearance: auto; }
 .lk-picks button[aria-pressed='true'] span { color: inherit; opacity: .7; }
 /* wide screens: wrap the filter chips instead of scrolling sideways, which is awkward with a mouse */
 @media (pointer: fine) { .filters { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } }
+
+/* 통신 deck: its own orange and brown colours, so it never looks like the TOEIC deck */
+:root[data-deck='telecom'] {
+  --bg: #F6EEE4;
+  --surface: #FFFBF6;
+  --surface-2: #EDE0D1;
+  --ink: #2E1B10;
+  --ink-2: #4F3626;
+  --muted: #765845;
+  --line: #E6D5C3;
+  --accent: #B8501A;
+  --accent-ink: #94400F;
+  --accent-tint: #FADFC8;
+  --hero: #4A2A17;
+  --hero-ink: #FFFBF6;
+  --hero-muted: #DCC4AE;
+  --hard: #6E5300; --hard-tint: #F5EBC6;
+  --shadow: 0 16px 40px rgba(62, 36, 20, 0.14);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-deck='telecom'] {
+    --bg: #18110C;
+    --surface: #251912;
+    --surface-2: #32231A;
+    --ink: #F4E9DE;
+    --ink-2: #DCC9B8;
+    --muted: #B39A86;
+    --line: #3B2A1F;
+    --accent: #E0783A;
+    --accent-ink: #F2A877;
+    --accent-tint: #3D2416;
+    --hero: #3A2215;
+    --hero-ink: #FFF6EC;
+    --hero-muted: #D7BDA6;
+    --hard: #E6C65C; --hard-tint: #352B12;
+    --shadow: none;
+  }
+}
+
+.deck-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: var(--surface-2); border-radius: 16px; padding: 4px; }
+.deck-switch button { height: 44px; border: 0; border-radius: 12px; background: transparent; font-size: 15px; font-weight: 700; color: var(--muted); }
+.deck-switch button[aria-pressed='true'] { background: var(--surface); color: var(--ink); }
+.hero .split.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.tex { color: inherit; }
+.tex-block .katex-display { margin: 0; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; }
+
+.ncard { flex: 1; border: 0; text-align: left; background: var(--surface); color: var(--ink); border-radius: 28px; box-shadow: var(--shadow); padding: 22px; display: flex; flex-direction: column; gap: 14px; min-height: 360px; }
+.ncard .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.ncard .hint { margin-top: auto; font-size: 14px; color: var(--muted); }
+.nprompt { font-size: 21px; font-weight: 800; line-height: 1.45; letter-spacing: -0.3px; white-space: pre-line; }
+.nformula { background: var(--bg); border-radius: 18px; padding: 18px 12px; font-size: 22px; text-align: center; min-width: 0; }
+.nformula .katex { font-size: 1.15em; }
+.nback { border-top: 1px dashed var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+.nlabel { font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 4px; }
+.nanswer { font-size: 16px; line-height: 1.65; white-space: pre-line; }
+.nbox { background: var(--bg); border-radius: 14px; padding: 12px; font-size: 14px; line-height: 1.6; }
+.ch-row, .note-item { width: 100%; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.ch-row .bar { display: block; }
+.nlist-tex { font-size: 15px; color: var(--ink-2); overflow-x: auto; }

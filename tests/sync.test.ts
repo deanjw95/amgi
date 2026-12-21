@@ -108,6 +108,32 @@ describe('sync', () => {
     expect((await b.db.loadAll()).entries.find((e) => e.id === 'u:x')).toBeUndefined();
   });
 
+  it('syncs 통신 notes as their own kind, deletes included', async () => {
+    const KEY = 'nnnnn-nnnnn-nnnnn-nnnnn';
+    const note = {
+      id: 'n:1', type: 'formula' as const, subject: '통신' as const, chapter: 'Ch1', lecture: 1, prompt: '오일러 공식',
+      answer: '', tex: 'e^{j\\theta} = [[\\cos\\theta]] + j\\sin\\theta', source: 'user' as const, createdAt: 1000, updatedAt: 1000,
+    };
+    const mac = await device();
+    await mac.db.putNotes([note]);
+    await mac.db.putEntries([entry('u:1', 'agenda', 1000)]);
+    await mac.sync.connect(KEY, true);
+    expect(server.items.get(`${KEY}|note|n:1`)).toBeDefined();
+    expect(server.items.get(`${KEY}|entry|n:1`)).toBeUndefined(); // the Mac example agent reads only 'entry' rows
+
+    const phone = await device();
+    await phone.sync.connect(KEY, false);
+    const p = await phone.db.loadAll();
+    expect(p.notes.map((n) => n.id)).toEqual(['n:1']);
+    expect(p.entries.map((e) => e.id)).toEqual(['u:1']);
+
+    await phone.db.deleteNote('n:1');
+    await phone.sync.mark('note', ['n:1']);
+    await phone.sync.runSync();
+    await mac.sync.runSync();
+    expect((await mac.db.loadAll()).notes).toEqual([]);
+  });
+
   it('rejects an unknown key without leaving sync on', async () => {
     const d = await device();
     await expect(d.sync.connect('nopee-nopee-nopee-nopee', false)).rejects.toThrow();
