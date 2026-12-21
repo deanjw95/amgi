@@ -11,7 +11,7 @@
 준비: Node.js, Claude Code 설치 후 터미널에서 `claude` 로 한 번 로그인, 앱에서 기기 동기화를 켠 상태
 
 ```bash
-git clone https://github.com/deanjw95/toeic-vocab.git ~/toeic-vocab
+git clone https://github.com/deanjw95/amgi.git ~/toeic-vocab
 bash ~/toeic-vocab/mac/install.sh
 ```
 

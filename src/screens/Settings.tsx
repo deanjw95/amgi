@@ -4,7 +4,7 @@ import { ACCENTS, setAccent, speak } from '../lib/audio';
 import { useVocab } from '../lib/store';
 import { newKey, normalizeKey, telegramLink, telegramTest, telegramUnlink } from '../lib/sync';
 
-const APP_URL = 'https://deanjw95.github.io/toeic-vocab/';
+const APP_URL = 'https://deanjw95.github.io/amgi/';
 
 function ago(t?: number) {
   if (!t) return '아직 안 함';
@@ -124,7 +124,7 @@ export default function Settings() {
     const blob = new Blob([exportBackup()], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `toeic-vocab-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `amgi-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
