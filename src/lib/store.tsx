@@ -54,6 +54,10 @@ interface Ctx {
   stopSync: () => Promise<void>;
   /** The 통신 deck. Its cards and logs share the stores above, keyed by the note id. */
   notes: Note[];
+  /** Cards drafted from a lecture PDF, waiting for the learner in 검토함. Not part of `notes`. */
+  drafts: Note[];
+  /** Turns drafts into real cards. */
+  acceptDrafts: (ids: string[]) => Promise<void>;
   dueNotes: Note[];
   newNotesToday: Note[];
   addNotes: (list: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>[]) => Promise<void>;
@@ -74,7 +78,9 @@ export function useVocab() {
 export function VocabProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [entries, setEntries] = useState<Entry[]>([]);
-  const [notes, setNotes] = useState<Note[]>([]);
+  const [allNotes, setNotes] = useState<Note[]>([]);
+  const notes = useMemo(() => allNotes.filter((n) => !n.draft), [allNotes]);
+  const drafts = useMemo(() => allNotes.filter((n) => n.draft), [allNotes]);
   const [cards, setCards] = useState<Map<string, CardRecord>>(new Map());
   const [logs, setLogs] = useState<ReviewLogRecord[]>([]);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
@@ -288,14 +294,26 @@ export function VocabProvider({ children }: { children: ReactNode }) {
   }, [queueSync]);
 
   const updateNote = useCallback<Ctx['updateNote']>(async (id, patch) => {
-    const cur = notes.find((n) => n.id === id);
+    const cur = allNotes.find((n) => n.id === id);
     if (!cur) return;
     const next: Note = { ...cur, ...patch, id, updatedAt: Date.now() };
     setNotes((x) => x.map((n) => (n.id === id ? next : n)).sort(compareNotes));
     await store.putNotes([next]);
     await sync.mark('note', [id]);
     queueSync();
-  }, [notes, queueSync]);
+  }, [allNotes, queueSync]);
+
+  const acceptDrafts = useCallback<Ctx['acceptDrafts']>(async (ids) => {
+    const t = Date.now();
+    const want = new Set(ids);
+    const kept = allNotes.filter((n) => n.draft && want.has(n.id)).map((n): Note => ({ ...n, draft: undefined, updatedAt: t }));
+    if (!kept.length) return;
+    const byId = new Map(kept.map((n) => [n.id, n]));
+    setNotes((x) => x.map((n) => byId.get(n.id) ?? n));
+    await store.putNotes(kept);
+    await sync.mark('note', kept.map((n) => n.id));
+    queueSync();
+  }, [allNotes, queueSync]);
 
   const removeNote = useCallback(async (id: string) => {
     setNotes((x) => x.filter((n) => n.id !== id));
@@ -310,8 +328,8 @@ export function VocabProvider({ children }: { children: ReactNode }) {
   }, [queueSync]);
 
   const exportBackup = useCallback(
-    () => JSON.stringify({ app: 'toeic-vocab', version: 3, exportedAt: new Date().toISOString(), entries, notes, cards: [...cards.values()], logs, settings, clearedWrong }),
-    [entries, notes, cards, logs, settings, clearedWrong]
+    () => JSON.stringify({ app: 'toeic-vocab', version: 3, exportedAt: new Date().toISOString(), entries, notes: allNotes, cards: [...cards.values()], logs, settings, clearedWrong }),
+    [entries, allNotes, cards, logs, settings, clearedWrong]
   );
 
   const importBackup = useCallback(async (json: string) => {
@@ -384,7 +402,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     ready, entries, cards, logs, settings, ...derived, isMastered,
     grade, addEntries, removeEntry, updateEntry, reencounter, clearWrong, saveSettings, exportBackup, importBackup, resetProgress,
     syncStatus, syncNow, startSync, stopSync, examples, requestExamples,
-    notes, addNotes, updateNote, removeNote,
+    notes, drafts, acceptDrafts, addNotes, updateNote, removeNote,
   };
   return <C.Provider value={value}>{children}</C.Provider>;
 }

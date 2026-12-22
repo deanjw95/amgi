@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import type { Go } from '../../App';
-import { SEED_LECTURE1 } from '../../lib/notes';
 import { useVocab } from '../../lib/store';
 import { SUBJECTS, type Deck } from '../../lib/types';
 import { Icon } from '../../ui';
@@ -9,7 +8,7 @@ import DeckSwitch from './DeckSwitch';
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
 export default function TelecomHome({ go, deck, setDeck }: { go: Go; deck: Deck; setDeck: (d: Deck) => void }) {
-  const { notes, cards, dueNotes, newNotesToday, streak, isMastered, addNotes } = useVocab();
+  const { notes, cards, dueNotes, newNotesToday, streak, isMastered, drafts } = useVocab();
   const today = [...dueNotes, ...newNotesToday];
   const minutes = Math.max(1, Math.round(today.length * 0.4));
   const d = new Date();
@@ -28,8 +27,6 @@ export default function TelecomHome({ go, deck, setDeck }: { go: Go; deck: Deck;
     }
     return [...m.values()].sort((a, b) => SUBJECTS.indexOf(a.subject as never) - SUBJECTS.indexOf(b.subject as never));
   }, [notes, cards, isMastered]);
-
-  const seedMissing = !notes.some((n) => n.source === 'seed');
 
   return (
     <main className="page with-tabs">
@@ -65,6 +62,16 @@ export default function TelecomHome({ go, deck, setDeck }: { go: Go; deck: Deck;
         </button>
       </section>
 
+      {drafts.length > 0 && (
+        <button className="card draft-banner" onClick={() => go({ name: 'noteReview' })}>
+          <span className="grow">
+            <b>검토할 카드 {drafts.length}장</b>
+            <span className="small muted">강의 PDF에서 만든 초안이에요. 저장한 것만 복습에 나와요.</span>
+          </span>
+          <Icon name="arrowR" size={18} stroke={2.4} />
+        </button>
+      )}
+
       <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="row">
           <h2 className="h2 grow">챕터별 진도</h2>
@@ -88,9 +95,6 @@ export default function TelecomHome({ go, deck, setDeck }: { go: Go; deck: Deck;
               </button>
             ))}
           </div>
-        )}
-        {seedMissing && (
-          <button className="btn soft" onClick={() => addNotes(SEED_LECTURE1)}>1강 예시 카드 {SEED_LECTURE1.length}장 넣기</button>
         )}
       </section>
     </main>

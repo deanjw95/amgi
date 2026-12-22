@@ -76,6 +76,8 @@ export interface Note {
   /** A line quoted from the lecture. */
   quote?: string;
   source: 'user' | 'ai' | 'seed';
+  /** Drafted from a lecture PDF and waiting in 검토함: never studied or counted until the learner keeps it. */
+  draft?: boolean;
   createdAt: number;
   updatedAt: number;
 }

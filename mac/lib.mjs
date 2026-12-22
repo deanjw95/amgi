@@ -187,3 +187,45 @@ export function splitEntries(entries) {
   }
   return out;
 }
+
+const NOTE_SUBJECTS = ['통신', '무선', '전자'];
+
+/**
+ * Rows for the cards in one "*.cards.json" file. Ids come from subject, lecture and card key, so sending
+ * a file again never duplicates cards: ones the learner kept or threw away are left alone, and ones
+ * still waiting in 검토함 are updated.
+ */
+export function draftRows(file, rows, now) {
+  const errors = [];
+  const { subject, chapter, lecture, cards } = file ?? {};
+  if (!NOTE_SUBJECTS.includes(subject) || !chapter || !Number.isInteger(lecture) || !Array.isArray(cards)) {
+    return { rows: [], errors: ['subject, chapter, lecture, cards 가 필요해요.'] };
+  }
+  const known = new Map(rows.filter((r) => r.kind === 'note').map((r) => [r.id, r.data]));
+  const seen = new Set();
+  const out = [];
+  const str = (x) => (typeof x === 'string' ? x.trim() : '');
+  cards.forEach((c, i) => {
+    const key = str(c?.key), prompt = str(c?.prompt), answer = str(c?.answer), tex = str(c?.tex);
+    const bad =
+      !/^[a-z0-9-]+$/.test(key) ? 'key 는 영문 소문자, 숫자, - 만' :
+      seen.has(key) ? 'key 가 겹쳐요' :
+      c.type !== 'concept' && c.type !== 'formula' ? 'type 은 concept 또는 formula' :
+      !prompt || !answer ? 'prompt 와 answer 가 필요해요' :
+      c.type === 'formula' && !/\[\[.+?\]\]/.test(tex) ? '공식에 [[ ]] 빈칸이 없어요' : '';
+    if (bad) return errors.push(`${i + 1}번째 카드(${key || '?'}): ${bad}`);
+    seen.add(key);
+    const id = `n:${subject}-${lecture}-${key}`;
+    const cur = known.get(id);
+    if (known.has(id) && !cur?.draft) return;
+    const data = {
+      id, type: c.type, subject, chapter, lecture, prompt, answer,
+      ...(c.type === 'formula' ? { tex } : {}),
+      ...(str(c.reading) ? { reading: str(c.reading) } : {}),
+      ...(str(c.quote) ? { quote: str(c.quote) } : {}),
+      source: 'ai', draft: true, createdAt: cur?.createdAt ?? now + i, updatedAt: now,
+    };
+    out.push({ kind: 'note', id, data, updated_at: now });
+  });
+  return { rows: out, errors };
+}

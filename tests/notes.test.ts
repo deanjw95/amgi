@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import katex from 'katex';
-import { blankIndex, clozeTex, parseCloze, SEED_LECTURE1 } from '../src/lib/notes';
+import { blankIndex, clozeTex, parseCloze, similarNote } from '../src/lib/notes';
+import type { Note } from '../src/lib/types';
 
 describe('formula blanks', () => {
   const c = parseCloze('B = 2([[\\Delta f]] + [[f_m]])');
@@ -21,13 +21,11 @@ describe('formula blanks', () => {
     expect(clozeTex(c, -1, true)).toBe('B = 2(\\underline{\\Delta f} + \\underline{f_m})');
   });
 
-  it('starter formulas all render in KaTeX, hidden and revealed', () => {
-    for (const n of SEED_LECTURE1.filter((x) => x.type === 'formula')) {
-      const cl = parseCloze(n.tex!);
-      expect(cl.blanks.length, n.prompt).toBeGreaterThan(0);
-      for (let i = 0; i < cl.blanks.length; i++) {
-        for (const shown of [false, true]) expect(() => katex.renderToString(clozeTex(cl, i, shown), { throwOnError: true }), n.prompt).not.toThrow();
-      }
-    }
+  it('notices a draft that repeats a card already kept', () => {
+    const note = (id: string, prompt: string, tex?: string) => ({ id, prompt, tex }) as Note;
+    const kept = [note('n:1', '오일러 공식', 'e^{j\\theta} = [[\\cos\\theta]] + j\\sin\\theta'), note('n:2', '신호란?')];
+    expect(similarNote(note('n:d1', '오일러', 'e^{j\\theta} = \\cos\\theta + [[j\\sin\\theta]]'), kept)?.id).toBe('n:1');
+    expect(similarNote(note('n:d2', '"신호"란'), kept)?.id).toBe('n:2');
+    expect(similarNote(note('n:d3', '페이저란?'), kept)).toBeUndefined();
   });
 });
