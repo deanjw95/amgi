@@ -9,8 +9,8 @@ import { Icon } from '../../ui';
 const LAST = 'noteLast'; // subject, chapter and lecture of the last saved card, to keep entering a lecture fast
 
 export default function NoteEdit({ go, id, back }: { go: Go; id?: string; back?: Route }) {
-  const { notes, addNotes, updateNote, removeNote } = useVocab();
-  const cur = id ? notes.find((n) => n.id === id) : undefined;
+  const { notes, drafts, addNotes, updateNote, removeNote } = useVocab();
+  const cur = id ? [...notes, ...drafts].find((n) => n.id === id) : undefined;
   const last = useMemo(() => {
     try {
       return JSON.parse(localStorage.getItem(LAST) ?? '{}') as Partial<Note>;
@@ -47,7 +47,7 @@ export default function NoteEdit({ go, id, back }: { go: Go; id?: string; back?:
     };
     localStorage.setItem(LAST, JSON.stringify({ subject, chapter: data.chapter, lecture: data.lecture }));
     if (cur) {
-      await updateNote(cur.id, data);
+      await updateNote(cur.id, { ...data, draft: undefined });
       return leave();
     }
     await addNotes([{ ...data, source: 'user' }]);
@@ -59,7 +59,7 @@ export default function NoteEdit({ go, id, back }: { go: Go; id?: string; back?:
     <main className="page">
       <div className="topbar">
         <button className="icon-btn" aria-label="뒤로" onClick={leave}><Icon name="back" /></button>
-        <h1 className="h2 grow">{cur ? '카드 고치기' : '통신 카드 추가'}</h1>
+        <h1 className="h2 grow">{cur?.draft ? '초안 고치기' : cur ? '카드 고치기' : '통신 카드 추가'}</h1>
         {saved > 0 && <span className="pill good">{saved}장 저장함</span>}
       </div>
 
@@ -115,8 +115,8 @@ export default function NoteEdit({ go, id, back }: { go: Go; id?: string; back?:
       </div>
 
       {err && <div className="error">{err}</div>}
-      <button className="btn" onClick={save}>{cur ? '저장' : '저장하고 다음 카드'}</button>
-      {cur && (
+      <button className="btn" onClick={save}>{cur?.draft ? '고친 대로 카드로 저장' : cur ? '저장' : '저장하고 다음 카드'}</button>
+      {cur && !cur.draft && (
         <button className="btn danger" onClick={async () => { if (confirm('이 카드를 지울까요? 복습 기록도 함께 지워져요.')) { await removeNote(cur.id); leave(); } }}>카드 지우기</button>
       )}
     </main>

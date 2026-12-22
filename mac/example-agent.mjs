@@ -4,10 +4,11 @@
 // Runs every 5 minutes from launchd (only while the Mac is awake) and does real work only
 // when the app asked for it or once a day after 12:00. Options: --force, --dry-run.
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { BATCH, SCHEMA, buildPrompt, entriesToProcess, filledRows, latestRows, localDay, parseClaudeOutput, shouldRun, splitEntries } from './lib.mjs';
+import { BATCH, SCHEMA, buildPrompt, draftRows, entriesToProcess, filledRows, latestRows, localDay, parseClaudeOutput, shouldRun, splitEntries } from './lib.mjs';
 
 const DIR = join(homedir(), '.toeic-vocab');
 const CONFIG = join(DIR, 'config.json');
@@ -57,6 +58,35 @@ function runClaude(prompt) {
     });
   });
 }
+
+/**
+ * Sends new or changed "*.cards.json" files (cards drafted along with a lecture PDF) to the app's 검토함.
+ * The folder is `draftsDir` in config.json; without it this does nothing.
+ */
+async function sendDrafts() {
+  if (!config.draftsDir || !existsSync(config.draftsDir)) return;
+  const sent = state.drafts ?? {};
+  let rows;
+  for (const name of readdirSync(config.draftsDir).filter((f) => f.endsWith('.cards.json')).sort()) {
+    const text = readFileSync(join(config.draftsDir, name), 'utf8');
+    const hash = createHash('sha256').update(text).digest('hex');
+    if (sent[name] === hash) continue;
+    try {
+      rows ??= await pullAll();
+      const { rows: out, errors } = draftRows(JSON.parse(text), rows, Date.now());
+      for (const e of errors) log(`drafts ${name}: ${e}`);
+      if (out.length && !dry) await call({ action: 'sync', since: 0x7fffffff, rows: out });
+      log(`drafts ${name}: ${out.length} cards ${dry ? 'would be ' : ''}sent to 검토함`);
+      if (dry) continue;
+      sent[name] = hash;
+      state.drafts = sent;
+      writeFileSync(STATE, JSON.stringify(state, null, 2));
+    } catch (e) {
+      log(`drafts ${name}: error`, e instanceof Error ? e.message : e); // tried again on the next run
+    }
+  }
+}
+await sendDrafts();
 
 const now = Date.now();
 const rows = await pullAll();

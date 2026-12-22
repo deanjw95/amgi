@@ -110,3 +110,39 @@ describe('mac agent split', () => {
     expect(strip(lib.splitEntries([e]))).toEqual(strip(app.splitEntries([e])));
   });
 });
+
+describe('card drafts from a lecture PDF', () => {
+  const file = {
+    subject: '통신', chapter: 'Ch1', lecture: 1,
+    cards: [
+      { key: 'signal', type: 'concept', prompt: '신호란?', answer: '정보를 전달하는 파형.' },
+      { key: 'euler', type: 'formula', prompt: '오일러 공식', tex: 'e^{jx} = [[\\cos x]] + j\\sin x', answer: '도는 화살표' },
+    ],
+  };
+  const load = async () => {
+    // @ts-expect-error plain JS module
+    return (await import('../mac/lib.mjs')).draftRows as (f: unknown, rows: unknown[], now: number) => { rows: { id: string; kind: string; data: Record<string, unknown> }[]; errors: string[] };
+  };
+
+  it('makes note rows that wait in 검토함', async () => {
+    const { rows, errors } = (await load())(file, [], 1000);
+    expect(errors).toEqual([]);
+    expect(rows.map((r) => [r.kind, r.id, r.data.draft])).toEqual([['note', 'n:통신-1-signal', true], ['note', 'n:통신-1-euler', true]]);
+  });
+
+  it('leaves kept and thrown-away cards alone, and updates ones still waiting', async () => {
+    const draftRows = await load();
+    const kept = { kind: 'note', id: 'n:통신-1-signal', data: { id: 'n:통신-1-signal' } };
+    const gone = { kind: 'note', id: 'n:통신-1-euler', data: null };
+    expect(draftRows(file, [kept, gone], 2000).rows).toEqual([]);
+    const waiting = { ...gone, data: { draft: true, createdAt: 7 } };
+    const again = draftRows(file, [kept, waiting], 2000).rows;
+    expect(again.map((r) => [r.id, r.data.createdAt])).toEqual([['n:통신-1-euler', 7]]);
+  });
+
+  it('skips broken cards and says why', async () => {
+    const { rows, errors } = (await load())({ ...file, cards: [...file.cards, { key: 'signal', type: 'concept', prompt: 'a', answer: 'b' }, { key: 'x', type: 'formula', prompt: 'a', answer: 'b', tex: 'y = x' }] }, [], 1);
+    expect(rows).toHaveLength(2);
+    expect(errors).toHaveLength(2);
+  });
+});

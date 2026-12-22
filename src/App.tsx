@@ -15,6 +15,7 @@ import TelecomHome from './screens/telecom/TelecomHome';
 import NoteStudy from './screens/telecom/NoteStudy';
 import NoteEdit from './screens/telecom/NoteEdit';
 import NoteList from './screens/telecom/NoteList';
+import NoteReview from './screens/telecom/NoteReview';
 
 export type Route =
   | { name: 'home' }
@@ -26,6 +27,7 @@ export type Route =
   | { name: 'study'; entries: Entry[]; title: string }
   | { name: 'quiz'; entries: Entry[]; title: string; mode?: QuizMode; pool?: Entry[] }
   | { name: 'noteList'; chapter?: string }
+  | { name: 'noteReview' }
   | { name: 'noteEdit'; id?: string; back?: Route }
   | { name: 'noteStudy'; notes: Note[]; title: string };
 
@@ -99,6 +101,7 @@ export default function App() {
     <div className="app">
       {route.name === 'home' && (deck === 'telecom' ? <TelecomHome go={go} deck={deck} setDeck={setDeck} /> : <Home go={go} deck={deck} setDeck={setDeck} />)}
       {route.name === 'noteList' && <NoteList key={nav} go={go} chapter={route.chapter} />}
+      {route.name === 'noteReview' && <NoteReview go={go} />}
       {route.name === 'noteEdit' && <NoteEdit key={nav} go={go} id={route.id} back={route.back} />}
       {route.name === 'noteStudy' && <NoteStudy key={nav} go={go} notes={route.notes} title={route.title} />}
       {route.name === 'words' && <Words go={go} initialFilter={route.filter} />}

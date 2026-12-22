@@ -28,3 +28,25 @@ cd ~/toeic-vocab && git pull && bash mac/install.sh           # 업데이트
 ```
 
 모델은 `~/.toeic-vocab/config.json` 의 `"model"` 로 바꿀 수 있어요 (기본 `sonnet`, 더 싸고 빠르게는 `haiku`).
+
+## 통신 카드 초안
+
+`~/.toeic-vocab/config.json`에 `"draftsDir": "/폴더/경로"`를 넣으면, 에이전트가 5분마다 그 폴더의 `*.cards.json`을 보고 새로 생기거나 바뀐 파일을 앱의 검토함으로 보내요. 같은 파일을 다시 보내도 카드가 겹치지 않아요. 이미 저장했거나 버린 카드는 그대로 두고, 아직 검토 중인 초안만 새 내용으로 바꿔요.
+
+카드 파일은 강의 내용이라 이 공개 저장소에 올리지 않아요.
+
+```json
+{
+  "subject": "통신",
+  "chapter": "Ch1 신호와 시스템",
+  "lecture": 1,
+  "cards": [
+    { "key": "angular-freq", "type": "formula", "prompt": "각주파수", "tex": "\\omega = [[2\\pi]] [[f]]", "answer": "ω 각주파수 [rad/s], f 주파수 [Hz].", "reading": "ω = 오메가" },
+    { "key": "signal", "type": "concept", "prompt": "신호란?", "answer": "정보를 전달하는 파형." }
+  ]
+}
+```
+
+- `key`: 그 강의 안에서 겹치지 않는 영문 이름. 한 번 정하면 바꾸지 않아요(바꾸면 새 카드가 돼요).
+- `type`: `concept`(질문과 답) 또는 `formula`(가릴 부분을 `[[ ]]`로 감싼 TeX)
+- `reading`(기호 읽는 법), `quote`(강의에서 한 말)는 선택
