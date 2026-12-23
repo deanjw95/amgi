@@ -3,8 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F2F3F7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0F1115" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F3F7">
+<script>
+// set the theme and deck before the first paint, so the screen never flashes the other colours (see src/lib/theme.ts)
+(function () {
+  var t = localStorage.getItem('theme'), h = document.documentElement;
+  h.dataset.theme = t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  h.dataset.deck = localStorage.getItem('deck') === 'telecom' ? 'telecom' : 'toeic';
+})();
+</script>
 <title>암기장</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">

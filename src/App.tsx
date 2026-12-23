@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useVocab } from './lib/store';
 import { setAccent } from './lib/audio';
+import { applyTheme } from './lib/theme';
 import type { Drill } from './lib/drills';
 import type { Deck, Entry, Note } from './lib/types';
 import { Icon } from './ui';
@@ -64,9 +65,11 @@ export default function App() {
   const [deck, setDeckState] = useState<Deck>(readDeck);
   // each deck has its own colours: 토익 blue, 통신 orange and brown
   useEffect(() => {
-    document.documentElement.dataset.deck = deck;
-    document.querySelector('meta[name="theme-color"][media*="light"]')?.setAttribute('content', deck === 'telecom' ? '#F6EEE4' : '#F2F3F7');
-    document.querySelector('meta[name="theme-color"][media*="dark"]')?.setAttribute('content', deck === 'telecom' ? '#18110C' : '#0F1115');
+    applyTheme(deck);
+    const device = matchMedia('(prefers-color-scheme: dark)');
+    const follow = () => applyTheme(deck); // the device switched between light and dark
+    device.addEventListener('change', follow);
+    return () => device.removeEventListener('change', follow);
   }, [deck]);
   const [nav, setNav] = useState(0); // remounts a screen on every navigation, even to the same screen
   const go: Go = (r) => {
