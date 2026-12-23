@@ -91,7 +91,7 @@ async function rowFor(kind: Kind, id: string): Promise<Row> {
     const l = await d.get('logs', id);
     return { kind, id, data: l ?? null, updated_at: l?.reviewedAt ?? now };
   }
-  // settings rows: 'main' and 'clearedWrong'
+  // settings rows: 'main', 'clearedWrong', 'examples' and 'drills'
   const at = ((await d.get('kv', `${id}At`)) as number | undefined) ?? 0;
   const v = await d.get('kv', id === 'main' ? 'settings' : id);
   return { kind, id, data: v ? (id === 'main' ? settingsPayload(v as Settings) : v) : null, updated_at: at };
@@ -100,7 +100,7 @@ async function rowFor(kind: Kind, id: string): Promise<Row> {
 async function allKeys(): Promise<string[]> {
   const d = await db();
   const [e, n, c, l] = await Promise.all([d.getAllKeys('entries'), d.getAllKeys('notes'), d.getAllKeys('cards'), d.getAllKeys('logs')]);
-  return [...e.map((k) => `entry|${k}`), ...n.map((k) => `note|${k}`), ...c.map((k) => `card|${k}`), ...l.map((k) => `log|${k}`), 'settings|main', 'settings|clearedWrong'];
+  return [...e.map((k) => `entry|${k}`), ...n.map((k) => `note|${k}`), ...c.map((k) => `card|${k}`), ...l.map((k) => `log|${k}`), 'settings|main', 'settings|clearedWrong', 'settings|drills'];
 }
 
 /** Applies pulled rows where they are newer than the local copy. Returns true if anything changed. */

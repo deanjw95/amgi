@@ -54,7 +54,7 @@ export interface ReviewLogRecord {
   grade: Grade;
   reviewedAt: number;
   durationMs: number;
-  mode: 'card' | 'choice' | 'typing' | 'readd';
+  mode: 'card' | 'choice' | 'typing' | 'readd' | 'drill';
 }
 
 /** A card of the 통신 deck: a concept question or a formula with blanks. Card and log ids are the note id. */
