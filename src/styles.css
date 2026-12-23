@@ -292,3 +292,20 @@ select.input { appearance: auto; }
 .draft .acts { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px; }
 .draft .acts .btn { height: 46px; font-size: 15px; border-radius: 14px; }
 .draft .acts .btn.ghost { background: var(--surface-2); }
+
+/* 공식 대입 문제 */
+.link-card { width: 100%; border: 0; display: flex; align-items: center; gap: 12px; text-align: left; color: inherit; cursor: pointer; }
+.link-card .grow { display: flex; flex-direction: column; gap: 4px; }
+.drill { display: flex; flex-direction: column; gap: 14px; }
+.drill .qcard { padding: 24px 20px; border-radius: 28px; }
+.drill .ask { font-size: 18px; font-weight: 700; line-height: 1.75; word-break: keep-all; }
+.drill .ask .katex { font-size: 1.08em; }
+.drill .opt { font-weight: 500; }
+.drill .opt .grow { overflow-x: auto; overflow-y: hidden; padding: 4px 0; scrollbar-width: none; }
+.drill .typed { display: flex; align-items: center; gap: 8px; }
+.drill .typed .unit { flex: 0 0 auto; font-weight: 700; }
+.drill .typed .input { flex: 1; min-width: 0; }
+.drill .steps { display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.8; color: var(--ink-2); }
+.drill .steps .nformula { font-size: 17px; padding: 12px; }
+.drill .result .katex { font-size: 1.05em; }
+.drill-list .item { width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; color: inherit; text-align: left; cursor: pointer; }

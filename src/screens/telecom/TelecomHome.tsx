@@ -62,6 +62,16 @@ export default function TelecomHome({ go, deck, setDeck }: { go: Go; deck: Deck;
         </button>
       </section>
 
+      {notes.length > 0 && (
+        <button className="card link-card" onClick={() => go({ name: 'drillHome' })}>
+          <span className="grow">
+            <b>공식 대입 문제</b>
+            <span className="small muted">외운 공식에 숫자를 넣어 풀어요. 숫자는 매번 바뀌어요.</span>
+          </span>
+          <Icon name="arrowR" size={18} stroke={2.4} />
+        </button>
+      )}
+
       {drafts.length > 0 && (
         <button className="card draft-banner" onClick={() => go({ name: 'noteReview' })}>
           <span className="grow">

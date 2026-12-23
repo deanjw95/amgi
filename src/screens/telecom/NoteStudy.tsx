@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Go } from '../../App';
+import { drillsForNote, type Drill } from '../../lib/drills';
 import { blankIndex, clozeTex, noteTag, parseCloze } from '../../lib/notes';
 import { shuffle } from '../../lib/quiz';
 import { formatInterval, previewDue } from '../../lib/srs';
@@ -7,6 +8,7 @@ import { useVocab } from '../../lib/store';
 import type { Grade, Note } from '../../lib/types';
 import { Tex } from '../../tex';
 import { Icon } from '../../ui';
+import DrillCard from './DrillCard';
 
 const LABELS: Record<Grade, string> = { 1: '다시', 2: '어려움', 3: '알맞음', 4: '쉬움' };
 const REQUEUE_MS = 20 * 60_000;
@@ -16,6 +18,7 @@ export default function NoteStudy({ go, notes, title }: { go: Go; notes: Note[];
   const [queue, setQueue] = useState<Note[]>(() => shuffle(notes));
   const [idx, setIdx] = useState(0);
   const [back, setBack] = useState(false);
+  const [drill, setDrill] = useState<{ drill: Drill; n: number } | null>(null); // 대입 문제 opened under the answer
   const [stats, setStats] = useState({ again: 0, ok: 0 });
   const shownAt = useRef(Date.now());
   const busy = useRef(false);
@@ -39,6 +42,7 @@ export default function NoteStudy({ go, notes, title }: { go: Go; notes: Note[];
       setStats((s) => (g === 1 ? { ...s, again: s.again + 1 } : { ...s, ok: s.ok + 1 }));
       if (next.due - Date.now() < REQUEUE_MS) setQueue((q) => [...q, cur]);
       setBack(false);
+      setDrill(null);
       setIdx((i) => i + 1);
       busy.current = false;
     },
@@ -47,7 +51,7 @@ export default function NoteStudy({ go, notes, title }: { go: Go; notes: Note[];
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!cur || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (!cur || drill || (e.target as HTMLElement)?.tagName === 'INPUT') return;
       if (e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault();
         setBack((b) => !b);
@@ -55,7 +59,7 @@ export default function NoteStudy({ go, notes, title }: { go: Go; notes: Note[];
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [cur, back, answer]);
+  }, [cur, back, answer, drill]);
 
   const close = <button className="icon-btn" aria-label="닫기" onClick={() => go({ name: 'home' })}><Icon name="close" /></button>;
 
@@ -78,6 +82,9 @@ export default function NoteStudy({ go, notes, title }: { go: Go; notes: Note[];
       </main>
     );
   }
+
+  const drills = drillsForNote(cur.id);
+  const openDrill = () => setDrill((d) => ({ drill: drills[Math.floor(Math.random() * drills.length)], n: (d?.n ?? 0) + 1 }));
 
   return (
     <main className="page">
@@ -114,6 +121,9 @@ export default function NoteStudy({ go, notes, title }: { go: Go; notes: Note[];
           </div>
         )}
       </button>
+
+      {back && drills.length > 0 && !drill && <button className="btn soft" onClick={openDrill}>숫자 넣어 풀어 보기</button>}
+      {back && drill && <DrillCard key={drill.n} drill={drill.drill} nextLabel="숫자 바꿔 한 번 더" onNext={openDrill} />}
 
       {back ? (
         <div className="grades">

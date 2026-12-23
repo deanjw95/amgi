@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useVocab } from './lib/store';
 import { setAccent } from './lib/audio';
+import type { Drill } from './lib/drills';
 import type { Deck, Entry, Note } from './lib/types';
 import { Icon } from './ui';
 import Home from './screens/Home';
@@ -16,6 +17,8 @@ import NoteStudy from './screens/telecom/NoteStudy';
 import NoteEdit from './screens/telecom/NoteEdit';
 import NoteList from './screens/telecom/NoteList';
 import NoteReview from './screens/telecom/NoteReview';
+import DrillHome from './screens/telecom/DrillHome';
+import DrillRun from './screens/telecom/DrillRun';
 
 export type Route =
   | { name: 'home' }
@@ -29,7 +32,9 @@ export type Route =
   | { name: 'noteList'; chapter?: string }
   | { name: 'noteReview' }
   | { name: 'noteEdit'; id?: string; back?: Route }
-  | { name: 'noteStudy'; notes: Note[]; title: string };
+  | { name: 'noteStudy'; notes: Note[]; title: string }
+  | { name: 'drillHome' }
+  | { name: 'drill'; drills: Drill[] };
 
 export type Go = (r: Route) => void;
 
@@ -104,6 +109,8 @@ export default function App() {
       {route.name === 'noteReview' && <NoteReview go={go} />}
       {route.name === 'noteEdit' && <NoteEdit key={nav} go={go} id={route.id} back={route.back} />}
       {route.name === 'noteStudy' && <NoteStudy key={nav} go={go} notes={route.notes} title={route.title} />}
+      {route.name === 'drillHome' && <DrillHome go={go} />}
+      {route.name === 'drill' && <DrillRun key={nav} go={go} drills={route.drills} />}
       {route.name === 'words' && <Words go={go} initialFilter={route.filter} />}
       {route.name === 'wrong' && <Wrong go={go} />}
       {route.name === 'settings' && <Settings />}

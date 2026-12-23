@@ -29,3 +29,8 @@ export function Tex({ tex, display = true }: { tex: string; display?: boolean })
   }, [html, display]);
   return <span ref={ref} className={display ? 'tex tex-block' : 'tex'} dangerouslySetInnerHTML={{ __html: html }} />;
 }
+
+/** Korean text with inline TeX between $ signs. */
+export function RichText({ text }: { text: string }) {
+  return <>{text.split('$').map((p, i) => (i % 2 ? <Tex key={i} tex={p} display={false} /> : p))}</>;
+}
