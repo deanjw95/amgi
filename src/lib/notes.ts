@@ -1,4 +1,4 @@
-import type { Note } from './types';
+import { NOTE_DECKS, deckOf, type Note, type NoteDeck } from './types';
 
 /** A formula's TeX split into plain parts and blanks: 'B = 2([[\Delta f]] + [[f_m]])'. */
 export interface Cloze {
@@ -61,4 +61,13 @@ export function compareNotes(a: Note, b: Note) {
     (a.lecture ?? 0) - (b.lecture ?? 0) ||
     a.createdAt - b.createdAt
   );
+}
+
+/** New cards for today: up to `perDay` in each deck, less the ones already started there today. */
+export function pickNewNotes(notes: Note[], started: (id: string) => boolean, startedToday: (id: string) => boolean, perDay: number) {
+  return (Object.keys(NOTE_DECKS) as NoteDeck[]).flatMap((deck) => {
+    const mine = notes.filter((n) => deckOf(n.subject) === deck);
+    const used = mine.filter((n) => startedToday(n.id)).length;
+    return mine.filter((n) => !started(n.id)).slice(0, Math.max(0, perDay - used));
+  });
 }

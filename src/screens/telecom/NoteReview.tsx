@@ -2,13 +2,14 @@ import { useMemo } from 'react';
 import type { Go } from '../../App';
 import { clozeTex, noteTag, parseCloze, similarNote } from '../../lib/notes';
 import { useVocab } from '../../lib/store';
-import type { Note } from '../../lib/types';
+import { deckOf, type Note, type NoteDeck } from '../../lib/types';
 import { Tex } from '../../tex';
 import { Icon } from '../../ui';
 
 /** 검토함: drafts made from a lecture PDF. Keep, edit first, or throw away. */
-export default function NoteReview({ go }: { go: Go }) {
-  const { notes, drafts, acceptDrafts, removeNote } = useVocab();
+export default function NoteReview({ go, deck }: { go: Go; deck: NoteDeck }) {
+  const { notes, drafts: all, acceptDrafts, removeNote } = useVocab();
+  const drafts = useMemo(() => all.filter((n) => deckOf(n.subject) === deck), [all, deck]);
   const groups = useMemo(() => {
     const m = new Map<string, Note[]>();
     for (const n of drafts) m.set(noteTag(n), [...(m.get(noteTag(n)) ?? []), n]);

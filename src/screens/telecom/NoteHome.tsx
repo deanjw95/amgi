@@ -1,15 +1,22 @@
 import { useMemo } from 'react';
 import type { Go } from '../../App';
 import { useVocab } from '../../lib/store';
-import { SUBJECTS, type Deck } from '../../lib/types';
+import { deckOf, NOTE_DECKS, SUBJECTS, type Deck, type Note, type NoteDeck } from '../../lib/types';
 import { Icon } from '../../ui';
 import DeckSwitch from './DeckSwitch';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
-export default function TelecomHome({ go, deck, setDeck }: { go: Go; deck: Deck; setDeck: (d: Deck) => void }) {
-  const { notes, cards, dueNotes, newNotesToday, streak, isMastered, drafts } = useVocab();
-  const today = [...dueNotes, ...newNotesToday];
+/** Home of a note deck (통신 or 전자): only that deck's cards, drafts and progress. */
+export default function NoteHome({ go, deck, setDeck }: { go: Go; deck: NoteDeck; setDeck: (d: Deck) => void }) {
+  const all = useVocab();
+  const { cards, streak, isMastered } = all;
+  const label = NOTE_DECKS[deck].label;
+  const mine = (list: Note[]) => list.filter((n) => deckOf(n.subject) === deck);
+  const notes = useMemo(() => all.notes.filter((n) => deckOf(n.subject) === deck), [all.notes, deck]);
+  const dueNotes = mine(all.dueNotes);
+  const drafts = mine(all.drafts);
+  const today = [...dueNotes, ...mine(all.newNotesToday)];
   const minutes = Math.max(1, Math.round(today.length * 0.4));
   const d = new Date();
   const count = (t: 'concept' | 'formula') => today.filter((n) => n.type === t).length;
@@ -47,7 +54,7 @@ export default function TelecomHome({ go, deck, setDeck }: { go: Go; deck: Deck;
       <section className="hero" aria-label="오늘의 복습">
         <div className="row" style={{ alignItems: 'flex-start' }}>
           <div className="grow" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <span className="label">오늘의 복습 · 통신</span>
+            <span className="label">오늘의 복습 · {label}</span>
             <span className="big">{today.length}<span style={{ fontSize: 22, marginLeft: 4, fontFamily: 'var(--sans)' }}>장</span></span>
           </div>
           {today.length > 0 && <span className="pill" style={{ background: 'rgba(255,255,255,.1)', color: 'var(--hero-muted)' }}>약 {minutes}분</span>}
@@ -62,7 +69,7 @@ export default function TelecomHome({ go, deck, setDeck }: { go: Go; deck: Deck;
         </button>
       </section>
 
-      {notes.length > 0 && (
+      {deck === 'telecom' && notes.length > 0 && (
         <button className="card link-card" onClick={() => go({ name: 'drillHome' })}>
           <span className="grow">
             <b>공식 대입 문제</b>
@@ -89,7 +96,7 @@ export default function TelecomHome({ go, deck, setDeck }: { go: Go; deck: Deck;
         </div>
         {chapters.length === 0 ? (
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <b>아직 통신 카드가 없어요</b>
+            <b>아직 {label} 카드가 없어요</b>
             <span className="small muted" style={{ lineHeight: 1.6 }}>강의에서 외울 개념은 질문과 내 말로 쓴 답으로, 공식은 가릴 부분을 [[ ]]로 감싸서 넣으면 카드가 돼요.</span>
           </div>
         ) : (

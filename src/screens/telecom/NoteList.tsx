@@ -2,11 +2,14 @@ import { useMemo, useState } from 'react';
 import type { Go } from '../../App';
 import { noteTag, parseCloze, clozeTex } from '../../lib/notes';
 import { useVocab } from '../../lib/store';
+import { deckOf, NOTE_DECKS, type NoteDeck } from '../../lib/types';
 import { Tex } from '../../tex';
 import { Icon } from '../../ui';
 
-export default function NoteList({ go, chapter }: { go: Go; chapter?: string }) {
-  const { notes, cards, isMastered } = useVocab();
+export default function NoteList({ go, deck, chapter }: { go: Go; deck: NoteDeck; chapter?: string }) {
+  const { notes: all, cards, isMastered } = useVocab();
+  const label = NOTE_DECKS[deck].label;
+  const notes = useMemo(() => all.filter((n) => deckOf(n.subject) === deck), [all, deck]);
   const [q, setQ] = useState('');
   const [ch, setCh] = useState(chapter ?? '');
   const chapters = useMemo(() => [...new Set(notes.map((n) => `${n.subject}|${n.chapter}`))], [notes]);
@@ -20,7 +23,7 @@ export default function NoteList({ go, chapter }: { go: Go; chapter?: string }) 
   return (
     <main className="page with-tabs">
       <div className="row">
-        <h1 className="h1 grow">통신 카드</h1>
+        <h1 className="h1 grow">{label} 카드</h1>
         <button className="chip" style={{ border: 0 }} onClick={() => go({ name: 'noteEdit' })}><Icon name="plus" size={16} />추가</button>
       </div>
       <input className="input" type="search" aria-label="카드 검색" placeholder="질문, 답, 공식으로 찾기" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -33,7 +36,7 @@ export default function NoteList({ go, chapter }: { go: Go; chapter?: string }) 
         </div>
       )}
       {shown.length === 0 ? (
-        <div className="empty">{notes.length ? '맞는 카드가 없어요.' : '아직 통신 카드가 없어요.'}</div>
+        <div className="empty">{notes.length ? '맞는 카드가 없어요.' : `아직 ${label} 카드가 없어요.`}</div>
       ) : (
         <div className="list">
           {shown.map((n) => (

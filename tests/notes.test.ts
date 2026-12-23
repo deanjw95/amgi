@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blankIndex, clozeTex, parseCloze, similarNote } from '../src/lib/notes';
+import { blankIndex, clozeTex, parseCloze, pickNewNotes, similarNote } from '../src/lib/notes';
 import type { Note } from '../src/lib/types';
 
 describe('formula blanks', () => {
@@ -27,5 +27,15 @@ describe('formula blanks', () => {
     expect(similarNote(note('n:d1', '오일러', 'e^{j\\theta} = \\cos\\theta + [[j\\sin\\theta]]'), kept)?.id).toBe('n:1');
     expect(similarNote(note('n:d2', '"신호"란'), kept)?.id).toBe('n:2');
     expect(similarNote(note('n:d3', '페이저란?'), kept)).toBeUndefined();
+  });
+});
+
+describe('new cards a day', () => {
+  it('are counted apart for 통신 and 전자', () => {
+    const make = (subject: Note['subject'], n: number) => Array.from({ length: n }, (_, i) => ({ id: `n:${subject}-${i}`, subject }) as Note);
+    const notes = [...make('통신', 4), ...make('무선', 1), ...make('전자', 4)];
+    const done = new Set(['n:통신-0', 'n:통신-1']);
+    const ids = pickNewNotes(notes, (id) => done.has(id), (id) => done.has(id), 3).map((n) => n.id);
+    expect(ids).toEqual(['n:통신-2', 'n:전자-0', 'n:전자-1', 'n:전자-2']);
   });
 });
