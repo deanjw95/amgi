@@ -2,24 +2,26 @@ import { useMemo, useState } from 'react';
 import type { Go, Route } from '../../App';
 import { clozeTex, parseCloze } from '../../lib/notes';
 import { useVocab } from '../../lib/store';
-import { SUBJECTS, type Note, type Subject } from '../../lib/types';
+import { deckOf, NOTE_DECKS, SUBJECTS, type Note, type NoteDeck, type Subject } from '../../lib/types';
 import { Tex } from '../../tex';
 import { Icon } from '../../ui';
 
-const LAST = 'noteLast'; // subject, chapter and lecture of the last saved card, to keep entering a lecture fast
+/** Subject, chapter and lecture of the last card saved in each deck, to keep entering a lecture fast. */
+const lastKey = (deck: NoteDeck) => (deck === 'telecom' ? 'noteLast' : `noteLast:${deck}`);
 
-export default function NoteEdit({ go, id, back }: { go: Go; id?: string; back?: Route }) {
+export default function NoteEdit({ go, deck, id, back }: { go: Go; deck: NoteDeck; id?: string; back?: Route }) {
   const { notes, drafts, addNotes, updateNote, removeNote } = useVocab();
   const cur = id ? [...notes, ...drafts].find((n) => n.id === id) : undefined;
   const last = useMemo(() => {
     try {
-      return JSON.parse(localStorage.getItem(LAST) ?? '{}') as Partial<Note>;
+      const x = JSON.parse(localStorage.getItem(lastKey(deck)) ?? '{}') as Partial<Note>;
+      return x.subject && deckOf(x.subject) === deck ? x : {};
     } catch {
       return {};
     }
-  }, []);
+  }, [deck]);
   const [type, setType] = useState<Note['type']>(cur?.type ?? 'concept');
-  const [subject, setSubject] = useState<Subject>(cur?.subject ?? (last.subject as Subject) ?? '통신');
+  const [subject, setSubject] = useState<Subject>(cur?.subject ?? last.subject ?? NOTE_DECKS[deck].subjects[0]);
   const [chapter, setChapter] = useState(cur?.chapter ?? last.chapter ?? '');
   const [lecture, setLecture] = useState(String(cur?.lecture ?? last.lecture ?? ''));
   const [prompt, setPrompt] = useState(cur?.prompt ?? '');
@@ -45,7 +47,7 @@ export default function NoteEdit({ go, id, back }: { go: Go; id?: string; back?:
       prompt: prompt.trim(), answer: answer.trim(), tex: type === 'formula' ? tex.trim() : undefined,
       reading: reading.trim() || undefined, quote: quote.trim() || undefined,
     };
-    localStorage.setItem(LAST, JSON.stringify({ subject, chapter: data.chapter, lecture: data.lecture }));
+    localStorage.setItem(lastKey(deckOf(subject)), JSON.stringify({ subject, chapter: data.chapter, lecture: data.lecture }));
     if (cur) {
       await updateNote(cur.id, { ...data, draft: undefined });
       return leave();
@@ -59,7 +61,7 @@ export default function NoteEdit({ go, id, back }: { go: Go; id?: string; back?:
     <main className="page">
       <div className="topbar">
         <button className="icon-btn" aria-label="뒤로" onClick={leave}><Icon name="back" /></button>
-        <h1 className="h2 grow">{cur?.draft ? '초안 고치기' : cur ? '카드 고치기' : '통신 카드 추가'}</h1>
+        <h1 className="h2 grow">{cur?.draft ? '초안 고치기' : cur ? '카드 고치기' : `${NOTE_DECKS[deck].label} 카드 추가`}</h1>
         {saved > 0 && <span className="pill good">{saved}장 저장함</span>}
       </div>
 

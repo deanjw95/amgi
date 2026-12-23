@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { BATCH, SCHEMA, buildPrompt, draftRows, entriesToProcess, filledRows, latestRows, localDay, parseClaudeOutput, shouldRun, splitEntries } from './lib.mjs';
+import { BATCH, SCHEMA, buildPrompt, draftFolders, draftRows, entriesToProcess, filledRows, latestRows, localDay, parseClaudeOutput, shouldRun, splitEntries } from './lib.mjs';
 
 const DIR = join(homedir(), '.toeic-vocab');
 const CONFIG = join(DIR, 'config.json');
@@ -61,14 +61,19 @@ function runClaude(prompt) {
 
 /**
  * Sends new or changed "*.cards.json" files (cards drafted along with a lecture PDF) to the app's 검토함.
- * The folder is `draftsDir` in config.json; without it this does nothing.
+ * They are looked for in `draftsDir` from config.json and in <draftsDir>/<subject>/_build; without it this does nothing.
  */
 async function sendDrafts() {
   if (!config.draftsDir || !existsSync(config.draftsDir)) return;
   const sent = state.drafts ?? {};
   let rows;
-  for (const name of readdirSync(config.draftsDir).filter((f) => f.endsWith('.cards.json')).sort()) {
-    const text = readFileSync(join(config.draftsDir, name), 'utf8');
+  const subfolders = readdirSync(config.draftsDir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+  const files = draftFolders(config.draftsDir, subfolders)
+    .filter((dir) => existsSync(dir))
+    .flatMap((dir) => readdirSync(dir).filter((f) => f.endsWith('.cards.json')).sort().map((f) => join(dir, f)));
+  for (const path of files) {
+    const name = path.slice(config.draftsDir.length + 1); // each subject has its own "1강.cards.json"
+    const text = readFileSync(path, 'utf8');
     const hash = createHash('sha256').update(text).digest('hex');
     if (sent[name] === hash) continue;
     try {

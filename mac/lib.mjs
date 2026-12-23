@@ -188,6 +188,11 @@ export function splitEntries(entries) {
   return out;
 }
 
+/** Folders searched for "*.cards.json": draftsDir itself, its subfolders, and a _build folder in each. */
+export function draftFolders(root, subfolders) {
+  return [root, ...subfolders.flatMap((d) => [`${root}/${d}`, `${root}/${d}/_build`])];
+}
+
 const NOTE_SUBJECTS = ['통신', '무선', '전자'];
 
 /**

@@ -154,7 +154,7 @@ export default function Settings() {
           <input id="npd" className="input" type="number" min={1} max={200} value={s.newPerDay} onChange={(e) => saveSettings({ newPerDay: Math.max(1, Math.min(200, Number(e.target.value) || 1)) })} />
         </div>
         <div className="field">
-          <label htmlFor="nnpd">하루 새 카드 (통신)</label>
+          <label htmlFor="nnpd">하루 새 카드 (통신, 전자 각각)</label>
           <input id="nnpd" className="input" type="number" min={1} max={200} value={s.noteNewPerDay} onChange={(e) => saveSettings({ noteNewPerDay: Math.max(1, Math.min(200, Number(e.target.value) || 1)) })} />
         </div>
         <div className="field">

@@ -57,7 +57,7 @@ export interface ReviewLogRecord {
   mode: 'card' | 'choice' | 'typing' | 'readd' | 'drill';
 }
 
-/** A card of the 통신 deck: a concept question or a formula with blanks. Card and log ids are the note id. */
+/** A card of the 통신 or 전자 deck: a concept question or a formula with blanks. Card and log ids are the note id. */
 export interface Note {
   id: string; // 'n:<uuid>'
   type: 'concept' | 'formula';
@@ -85,11 +85,19 @@ export interface Note {
 export const SUBJECTS = ['통신', '무선', '전자'] as const;
 export type Subject = (typeof SUBJECTS)[number];
 
-export type Deck = 'toeic' | 'telecom';
+export type Deck = 'toeic' | 'telecom' | 'electronics';
+
+/** Decks made of notes, and which subjects each one holds. */
+export type NoteDeck = Exclude<Deck, 'toeic'>;
+export const NOTE_DECKS: Record<NoteDeck, { label: string; subjects: readonly Subject[] }> = {
+  telecom: { label: '통신', subjects: ['통신', '무선'] },
+  electronics: { label: '전자', subjects: ['전자'] },
+};
+export const deckOf = (subject: Subject): NoteDeck => (subject === '전자' ? 'electronics' : 'telecom');
 
 export interface Settings {
   newPerDay: number;
-  /** New 통신 cards a day, counted apart from the TOEIC words. */
+  /** New cards a day in each note deck (통신, 전자), counted apart from the TOEIC words. */
   noteNewPerDay: number;
   retention: number; // 0.85 .. 0.95
   quizLength: number;

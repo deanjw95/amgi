@@ -220,7 +220,7 @@ select.input { appearance: auto; }
 /* wide screens: wrap the filter chips instead of scrolling sideways, which is awkward with a mouse */
 @media (pointer: fine) { .filters { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } }
 
-/* 통신 deck: its own orange and brown colours, so it never looks like the TOEIC deck */
+/* Each note deck has its own colours. 통신: orange and brown colours, so it never looks like the TOEIC deck */
 :root[data-deck='telecom'] {
   --bg: #F6EEE4;
   --surface: #FFFBF6;
@@ -256,7 +256,43 @@ select.input { appearance: auto; }
   --shadow: none;
 }
 
-.deck-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: var(--surface-2); border-radius: 16px; padding: 4px; }
+:root[data-deck='electronics'] {
+  --bg: #EAF2EC;
+  --surface: #FAFDFB;
+  --surface-2: #DAE7DE;
+  --ink: #10241A;
+  --ink-2: #2B4336;
+  --muted: #4A6457;
+  --line: #CDDDD2;
+  --accent: #17724A;
+  --accent-ink: #0F5A39;
+  --accent-tint: #CFE9DA;
+  --hero: #123A28;
+  --hero-ink: #FAFDFB;
+  --hero-muted: #B4D0C0;
+  --shadow: 0 16px 40px rgba(16, 52, 34, 0.13);
+}
+:root[data-deck='electronics'][data-theme='dark'] {
+  --bg: #0C1510;
+  --surface: #15211A;
+  --surface-2: #1F2F26;
+  --ink: #E3F0E8;
+  --ink-2: #C0D4C8;
+  --muted: #8FA99A;
+  --line: #273A2F;
+  --accent: #2F9A68;
+  --accent-ink: #84D3AB;
+  --accent-tint: #17382A;
+  --hero: #163626;
+  --hero-ink: #F2FBF6;
+  --hero-muted: #ACCDBB;
+  --shadow: none;
+}
+/* the accent is green here, so 쉬움 turns blue to stay apart from 알맞음 */
+:root[data-deck='electronics'] .g4 { background: #E1ECFB; color: #1D55A0; }
+:root[data-deck='electronics'][data-theme='dark'] .g4 { background: #1A2A42; color: #93BDF5; }
+
+.deck-switch { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--surface-2); border-radius: 16px; padding: 4px; }
 .deck-switch button { height: 44px; border: 0; border-radius: 12px; background: transparent; font-size: 15px; font-weight: 700; color: var(--muted); }
 .deck-switch button[aria-pressed='true'] { background: var(--surface); color: var(--ink); }
 .hero .split.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -13,7 +13,15 @@ const KEY = 'theme'; // also read by the small script in index.html, before the 
 const BAR = {
   toeic: { light: '#F2F3F7', dark: '#0F1115' },
   telecom: { light: '#F6EEE4', dark: '#18110C' },
+  electronics: { light: '#EAF2EC', dark: '#0C1510' },
 } as const;
+
+const DECK_KEY = 'deck'; // read by index.html too
+export function readDeck(): Deck {
+  const d = localStorage.getItem(DECK_KEY);
+  return d === 'telecom' || d === 'electronics' ? d : 'toeic';
+}
+export const saveDeck = (d: Deck) => localStorage.setItem(DECK_KEY, d);
 
 export function readTheme(): Theme {
   const t = localStorage.getItem(KEY);
@@ -23,7 +31,7 @@ export function readTheme(): Theme {
 export const resolveTheme = (t: Theme, deviceDark: boolean) => (t === 'auto' ? (deviceDark ? 'dark' : 'light') : t);
 
 /** Puts the current theme and deck on <html>, and matches the browser bar. */
-export function applyTheme(deck: Deck = document.documentElement.dataset.deck === 'telecom' ? 'telecom' : 'toeic') {
+export function applyTheme(deck: Deck = readDeck()) {
   const shown = resolveTheme(readTheme(), matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.deck = deck;
   document.documentElement.dataset.theme = shown;

@@ -3,7 +3,7 @@ import * as store from './db';
 import * as sync from './sync';
 import { splitEntries } from './words';
 import { gradeCard, LEECH_LAPSES, MASTERED_DAYS, startOfDay } from './srs';
-import { compareNotes } from './notes';
+import { compareNotes, pickNewNotes } from './notes';
 import { addResult, type DrillStats } from './drills';
 import { DEFAULT_SETTINGS, type CardRecord, type ExamplesStatus, type Entry, type Grade, type Note, type ReviewLogRecord, type Settings } from './types';
 
@@ -53,7 +53,7 @@ interface Ctx {
   syncNow: () => Promise<void>;
   startSync: (key: string, create: boolean) => Promise<void>;
   stopSync: () => Promise<void>;
-  /** The 통신 deck. Its cards and logs share the stores above, keyed by the note id. */
+  /** The 통신 and 전자 decks together (see deckOf). Their cards and logs share the stores above, keyed by the note id. */
   notes: Note[];
   /** Cards drafted from a lecture PDF, waiting for the learner in 검토함. Not part of `notes`. */
   drafts: Note[];
@@ -181,15 +181,13 @@ export function VocabProvider({ children }: { children: ReactNode }) {
   const derived = useMemo(() => {
     const firstSeen = new Map<string, number>();
     for (const l of logs) if (!firstSeen.has(l.entryId)) firstSeen.set(l.entryId, l.reviewedAt);
-    let introducedToday = 0, notesIntroducedToday = 0;
-    for (const [id, t] of firstSeen) if (t >= today) isNoteId(id) ? notesIntroducedToday++ : introducedToday++;
+    let introducedToday = 0;
+    for (const [id, t] of firstSeen) if (t >= today && !isNoteId(id)) introducedToday++;
     const newLeftToday = Math.max(0, settings.newPerDay - introducedToday);
     const dueNotes = notes
       .filter((n) => cards.has(n.id) && cards.get(n.id)!.due <= now)
       .sort((a, b) => cards.get(a.id)!.due - cards.get(b.id)!.due);
-    const newNotesToday = notes
-      .filter((n) => !cards.has(n.id))
-      .slice(0, Math.max(0, (settings.noteNewPerDay ?? 15) - notesIntroducedToday));
+    const newNotesToday = pickNewNotes(notes, (id) => cards.has(id), (id) => (firstSeen.get(id) ?? 0) >= today, settings.noteNewPerDay ?? 15);
     const dueEntries = entries
       .filter((e) => cards.has(e.id) && cards.get(e.id)!.due <= now)
       .sort((a, b) => cards.get(a.id)!.due - cards.get(b.id)!.due);

@@ -9,7 +9,8 @@
 (function () {
   var t = localStorage.getItem('theme'), h = document.documentElement;
   h.dataset.theme = t === 'light' || t === 'dark' ? t : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-  h.dataset.deck = localStorage.getItem('deck') === 'telecom' ? 'telecom' : 'toeic';
+  var d = localStorage.getItem('deck');
+  h.dataset.deck = d === 'telecom' || d === 'electronics' ? d : 'toeic';
 })();
 </script>
 <title>암기장</title>
