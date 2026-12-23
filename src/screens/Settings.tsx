@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { needsAgent } from '../lib/words';
 import { ACCENTS, setAccent, speak } from '../lib/audio';
 import { useVocab } from '../lib/store';
+import { readTheme, saveTheme, THEMES } from '../lib/theme';
 import { newKey, normalizeKey, telegramLink, telegramTest, telegramUnlink } from '../lib/sync';
 
 const APP_URL = 'https://deanjw95.github.io/amgi/';
@@ -119,6 +120,7 @@ function ExamplesSection() {
 export default function Settings() {
   const { settings: s, saveSettings, exportBackup, importBackup, resetProgress, entries, logs } = useVocab();
   const file = useRef<HTMLInputElement>(null);
+  const [theme, setTheme] = useState(readTheme);
 
   const download = () => {
     const blob = new Blob([exportBackup()], { type: 'application/json' });
@@ -132,6 +134,16 @@ export default function Settings() {
   return (
     <main className="page with-tabs">
       <h1 className="h1">설정</h1>
+
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <h2 className="h2">화면 테마</h2>
+        <div className="seg" role="group" aria-label="화면 테마">
+          {THEMES.map((t) => (
+            <button key={t.key} type="button" aria-pressed={theme === t.key} onClick={() => { saveTheme(t.key); setTheme(t.key); }}>{t.label}</button>
+          ))}
+        </div>
+        <span className="note">이 기기에만 적용돼요. '기기 설정'은 Mac이나 휴대폰의 밝은/어두운 모드를 따라가요.</span>
+      </section>
 
       <SyncSection />
 

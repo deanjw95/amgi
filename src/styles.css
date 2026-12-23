@@ -20,27 +20,25 @@
   --sans: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0F1115;
-    --surface: #1A1D24;
-    --surface-2: #232733;
-    --ink: #EDEFF4;
-    --ink-2: #C9CDD8;
-    --muted: #9BA1B0;
-    --line: #2C313D;
-    --accent: #6B85FF;
-    --accent-ink: #9DB0FF;
-    --accent-tint: #1E2747;
-    --hero: #232A45;
-    --hero-ink: #FFFFFF;
-    --hero-muted: #B9C2E0;
-    --again: #FF8A80; --again-tint: #3A1E1E;
-    --hard: #FFB35C;  --hard-tint: #3A2A16;
-    --easy: #5DD39A;  --easy-tint: #15301F;
-    --shadow: none;
-    color-scheme: dark;
-  }
+:root[data-theme='dark'] {
+  --bg: #0F1115;
+  --surface: #1A1D24;
+  --surface-2: #232733;
+  --ink: #EDEFF4;
+  --ink-2: #C9CDD8;
+  --muted: #9BA1B0;
+  --line: #2C313D;
+  --accent: #6B85FF;
+  --accent-ink: #9DB0FF;
+  --accent-tint: #1E2747;
+  --hero: #232A45;
+  --hero-ink: #FFFFFF;
+  --hero-muted: #B9C2E0;
+  --again: #FF8A80; --again-tint: #3A1E1E;
+  --hard: #FFB35C;  --hard-tint: #3A2A16;
+  --easy: #5DD39A;  --easy-tint: #15301F;
+  --shadow: none;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
@@ -240,24 +238,22 @@ select.input { appearance: auto; }
   --hard: #6E5300; --hard-tint: #F5EBC6;
   --shadow: 0 16px 40px rgba(62, 36, 20, 0.14);
 }
-@media (prefers-color-scheme: dark) {
-  :root[data-deck='telecom'] {
-    --bg: #18110C;
-    --surface: #251912;
-    --surface-2: #32231A;
-    --ink: #F4E9DE;
-    --ink-2: #DCC9B8;
-    --muted: #B39A86;
-    --line: #3B2A1F;
-    --accent: #E0783A;
-    --accent-ink: #F2A877;
-    --accent-tint: #3D2416;
-    --hero: #3A2215;
-    --hero-ink: #FFF6EC;
-    --hero-muted: #D7BDA6;
-    --hard: #E6C65C; --hard-tint: #352B12;
-    --shadow: none;
-  }
+:root[data-deck='telecom'][data-theme='dark'] {
+  --bg: #18110C;
+  --surface: #251912;
+  --surface-2: #32231A;
+  --ink: #F4E9DE;
+  --ink-2: #DCC9B8;
+  --muted: #B39A86;
+  --line: #3B2A1F;
+  --accent: #E0783A;
+  --accent-ink: #F2A877;
+  --accent-tint: #3D2416;
+  --hero: #3A2215;
+  --hero-ink: #FFF6EC;
+  --hero-muted: #D7BDA6;
+  --hard: #E6C65C; --hard-tint: #352B12;
+  --shadow: none;
 }
 
 .deck-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; background: var(--surface-2); border-radius: 16px; padding: 4px; }
