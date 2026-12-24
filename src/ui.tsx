@@ -17,6 +17,7 @@ const paths: Record<string, ReactNode> = {
   trash: <><path d="M4 7h16M10 11v6M14 11v6" /><path d="M6 7l1 13h10l1-13M9 7V4h6v3" /></>,
   pen: <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,
   twins: <><rect x="3" y="6" width="11" height="13" rx="3" /><path d="M10 6V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-5" /></>,
+  steps: <path d="M4 20v-4h5v-4h5V8h6M4 20h16V8" />,
   search: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>,
 };
 

@@ -20,6 +20,10 @@ import NoteList from './screens/telecom/NoteList';
 import NoteReview from './screens/telecom/NoteReview';
 import DrillHome from './screens/telecom/DrillHome';
 import DrillRun from './screens/telecom/DrillRun';
+import FormulaHome from './screens/telecom/FormulaHome';
+import FormulaRun from './screens/telecom/FormulaRun';
+import FormulaBlank from './screens/telecom/FormulaBlank';
+import FormulaMatch from './screens/telecom/FormulaMatch';
 
 export type Route =
   | { name: 'home' }
@@ -35,14 +39,19 @@ export type Route =
   | { name: 'noteEdit'; id?: string; back?: Route }
   | { name: 'noteStudy'; notes: Note[]; title: string }
   | { name: 'drillHome' }
-  | { name: 'drill'; drills: Drill[] };
+  | { name: 'drill'; drills: Drill[] }
+  | { name: 'formulaHome' }
+  | { name: 'formulaRun'; notes: Note[]; group: string }
+  | { name: 'formulaBlank'; group: string }
+  | { name: 'formulaMatch'; drills: Drill[] };
 
 export type Go = (r: Route) => void;
 
-type Tab = { name: 'home' | 'words' | 'lookalike' | 'wrong' | 'settings' | 'noteList'; label: string; icon: string };
+type Tab = { name: 'home' | 'words' | 'lookalike' | 'wrong' | 'settings' | 'noteList' | 'formulaHome'; label: string; icon: string };
 
 const NOTE_TABS: Tab[] = [
   { name: 'home', label: '홈', icon: 'home' },
+  { name: 'formulaHome', label: '공식', icon: 'steps' },
   { name: 'noteList', label: '카드', icon: 'book' },
   { name: 'settings', label: '설정', icon: 'gear' },
 ];
@@ -112,6 +121,10 @@ export default function App() {
       {route.name === 'noteStudy' && <NoteStudy key={nav} go={go} notes={route.notes} title={route.title} />}
       {route.name === 'drillHome' && <DrillHome go={go} />}
       {route.name === 'drill' && <DrillRun key={nav} go={go} drills={route.drills} />}
+      {route.name === 'formulaHome' && <FormulaHome key={nav} go={go} deck={noteDeck} />}
+      {route.name === 'formulaRun' && <FormulaRun key={nav} go={go} notes={route.notes} group={route.group} />}
+      {route.name === 'formulaBlank' && <FormulaBlank key={nav} go={go} deck={noteDeck} group={route.group} />}
+      {route.name === 'formulaMatch' && <FormulaMatch key={nav} go={go} drills={route.drills} />}
       {route.name === 'words' && <Words go={go} initialFilter={route.filter} />}
       {route.name === 'wrong' && <Wrong go={go} />}
       {route.name === 'settings' && <Settings />}

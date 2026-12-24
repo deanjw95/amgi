@@ -341,3 +341,19 @@ select.input { appearance: auto; }
 .drill .steps .nformula { font-size: 17px; padding: 12px; }
 .drill .result .katex { font-size: 1.05em; }
 .drill-list .item { width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+
+/* 공식 단계별 암기 */
+.fsteps { display: flex; flex-direction: column; gap: 14px; }
+.fsteps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 14px; font-weight: 700; }
+.fsteps li { display: flex; align-items: center; gap: 8px; }
+.fsteps .bubble { width: 26px; height: 26px; font-size: 14px; border-color: var(--accent); color: var(--accent-ink); }
+.sdots { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.sdots > span:first-child { display: flex; gap: 4px; }
+.sdots i { width: 14px; height: 6px; border-radius: 3px; background: var(--line); }
+.sdots i.on { background: var(--accent); }
+.grades.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fexample { display: flex; flex-direction: column; gap: 4px; line-height: 1.8; }
+.fnames { margin: 0; padding-left: 24px; line-height: 2; font-size: 16px; }
+.fcheck .grow { display: flex; flex-direction: column; gap: 6px; }
+.fcheck b { font-size: 14px; }
+.fcheck .grow { font-size: 16px; font-weight: 400; } /* not on .tex: it sets its own size to fit */

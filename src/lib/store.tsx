@@ -5,6 +5,7 @@ import { splitEntries } from './words';
 import { gradeCard, LEECH_LAPSES, MASTERED_DAYS, startOfDay } from './srs';
 import { compareNotes, pickNewNotes } from './notes';
 import { addResult, type DrillStats } from './drills';
+import { afterAsk, afterBlankPage, type FormulaStats } from './formulas';
 import { DEFAULT_SETTINGS, type CardRecord, type ExamplesStatus, type Entry, type Grade, type Note, type ReviewLogRecord, type Settings } from './types';
 
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
@@ -67,6 +68,10 @@ interface Ctx {
   /** 대입 문제 results per formula. Kept apart from the FSRS cards: a slip in arithmetic is not a forgotten card. */
   drillStats: DrillStats;
   recordDrill: (id: string, ok: boolean) => Promise<void>;
+  /** 공식 단계별 암기: the step each formula has reached. Also apart from the FSRS cards. */
+  formulaStats: FormulaStats;
+  recordFormula: (id: string, asked: 1 | 2 | 3, ok: boolean) => void;
+  recordBlankPage: (ids: string[], written: Set<string>, namesShown: boolean) => void;
 }
 
 const isNoteId = (id: string) => id.startsWith('n:');
@@ -90,6 +95,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [clearedWrong, setClearedWrong] = useState<Record<string, number>>({});
   const [drillStats, setDrillStats] = useState<DrillStats>({});
+  const [formulaStats, setFormulaStats] = useState<FormulaStats>({});
   const [now, setNow] = useState(Date.now());
   const [examples, setExamples] = useState<ExamplesStatus>({});
   const [syncStatus, setSyncStatus] = useState<SyncStatus>({ on: false, busy: false, telegram: false });
@@ -129,6 +135,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     setSettings({ ...DEFAULT_SETTINGS, ...(d.settings ?? {}) });
     setClearedWrong((await store.getKv<Record<string, number>>('clearedWrong')) ?? {});
     setDrillStats((await store.getKv<DrillStats>('drills')) ?? {});
+    setFormulaStats((await store.getKv<FormulaStats>('formulas')) ?? {});
     setExamples((await store.getKv<ExamplesStatus>('examples')) ?? {});
   }, []);
 
@@ -344,9 +351,26 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     [drillStats, saveDrills]
   );
 
+  const saveFormulas = useCallback(async (next: FormulaStats) => {
+    setFormulaStats(next);
+    await store.setKv('formulas', next);
+    await store.setKv('formulasAt', Date.now());
+    await sync.mark('settings', ['formulas']);
+    queueSync();
+  }, [queueSync]);
+
+  const recordFormula = useCallback<Ctx['recordFormula']>(
+    (id, asked, ok) => void saveFormulas(afterAsk(formulaStats, id, asked, ok, Date.now())),
+    [formulaStats, saveFormulas]
+  );
+  const recordBlankPage = useCallback<Ctx['recordBlankPage']>(
+    (ids, written, namesShown) => void saveFormulas(afterBlankPage(formulaStats, ids, written, namesShown, Date.now())),
+    [formulaStats, saveFormulas]
+  );
+
   const exportBackup = useCallback(
-    () => JSON.stringify({ app: 'toeic-vocab', version: 3, exportedAt: new Date().toISOString(), entries, notes: allNotes, cards: [...cards.values()], logs, settings, clearedWrong, drills: drillStats }),
-    [entries, allNotes, cards, logs, settings, clearedWrong, drillStats]
+    () => JSON.stringify({ app: 'toeic-vocab', version: 3, exportedAt: new Date().toISOString(), entries, notes: allNotes, cards: [...cards.values()], logs, settings, clearedWrong, drills: drillStats, formulas: formulaStats }),
+    [entries, allNotes, cards, logs, settings, clearedWrong, drillStats, formulaStats]
   );
 
   const importBackup = useCallback(async (json: string) => {
@@ -363,6 +387,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     setSettings(s);
     setClearedWrong(d.clearedWrong ?? {});
     await saveDrills(d.drills ?? {});
+    await saveFormulas(d.formulas ?? {});
     const t = Date.now();
     await Promise.all([store.setKv('mainAt', t), store.setKv('clearedWrongAt', t)]);
     await Promise.all([
@@ -373,7 +398,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
       sync.mark('settings', ['main', 'clearedWrong']),
     ]);
     queueSync();
-  }, [queueSync, saveDrills]);
+  }, [queueSync, saveDrills, saveFormulas]);
 
   const resetProgress = useCallback(async () => {
     await Promise.all([sync.mark('card', [...cards.keys()]), sync.mark('log', logs.map((l) => l.id))]);
@@ -385,7 +410,8 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     setLogs([]);
     setClearedWrong({});
     await saveDrills({});
-  }, [cards, logs, saveDrills]);
+    await saveFormulas({});
+  }, [cards, logs, saveDrills, saveFormulas]);
 
   const startSync = useCallback(async (key: string, create: boolean) => {
     setSyncStatus((s) => ({ ...s, busy: true, error: undefined }));
@@ -421,6 +447,7 @@ export function VocabProvider({ children }: { children: ReactNode }) {
     grade, addEntries, removeEntry, updateEntry, reencounter, clearWrong, saveSettings, exportBackup, importBackup, resetProgress,
     syncStatus, syncNow, startSync, stopSync, examples, requestExamples,
     notes, drafts, acceptDrafts, addNotes, updateNote, removeNote, drillStats, recordDrill,
+    formulaStats, recordFormula, recordBlankPage,
   };
   return <C.Provider value={value}>{children}</C.Provider>;
 }
