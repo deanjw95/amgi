@@ -57,7 +57,7 @@ describe('공식 tab lists', () => {
 
   it('picks begun formulas first and leaves out the ones ready for 백지', () => {
     const notes = ['a', 'b', 'c', 'd'].map((id) => note(id));
-    expect(pickFormulas(notes, { a: at(4), c: at(2) }, 2).map((n) => n.id)).toEqual(['c', 'b']);
+    expect(pickFormulas(notes, { a: at(4), c: at(2) }).map((n) => n.id)).toEqual(['c', 'b', 'd']);
   });
 
   it('offers the right formula among four different ones', () => {

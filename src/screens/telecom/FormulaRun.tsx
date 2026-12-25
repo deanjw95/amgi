@@ -10,7 +10,7 @@ import { Icon } from '../../ui';
 
 const STUCK_MS = 10_000;
 
-/** Steps 1 to 3 for a few formulas. Each one comes back after the others, a step harder, until it is written from its name. */
+/** Steps 1 to 3 for the given formulas. Each one comes back after the others, a step harder, until it is written from its name. */
 export default function FormulaRun({ go, notes, group }: { go: Go; notes: Note[]; group: string }) {
   const { formulaStats, recordFormula } = useVocab();
   const [queue, setQueue] = useState(notes);
