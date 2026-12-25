@@ -6,7 +6,6 @@ import { useVocab } from '../../lib/store';
 import { deckOf, NOTE_DECKS, type NoteDeck } from '../../lib/types';
 import { Icon } from '../../ui';
 
-const PER_SESSION = 5;
 const lectureKey = (deck: NoteDeck) => `formulaLecture-${deck}`;
 
 /** 공식 tab: one lecture's formulas by name only, each with how far its hints have been taken away. */
@@ -33,7 +32,7 @@ export default function FormulaHome({ go, deck }: { go: Go; deck: NoteDeck }) {
     localStorage.setItem(lectureKey(deck), key);
     setPicked(key);
   };
-  const next = pickFormulas(group.notes, formulaStats, PER_SESSION);
+  const next = pickFormulas(group.notes, formulaStats);
   const ready = !next.length; // every formula can be written from its name
   const drills = group.subject === '통신' ? DRILLS.filter((d) => d.lecture === group.lecture) : [];
   const done = group.notes.filter((n) => stepOf(formulaStats, n.id) === 5).length;
@@ -58,7 +57,7 @@ export default function FormulaHome({ go, deck }: { go: Go; deck: NoteDeck }) {
       </section>
 
       {drills.length > 1 && (
-        <button className="card link-card" onClick={() => go({ name: 'formulaMatch', drills: pickDrills(drills, {}, Math.min(8, drills.length)) })}>
+        <button className="card link-card" onClick={() => go({ name: 'formulaMatch', drills: pickDrills(drills, {}, drills.length) })}>
           <span className="grow">
             <b>이 문제엔 어떤 공식?</b>
             <span className="small muted">문제만 보고 쓸 공식을 골라요. 계산은 안 해도 돼요.</span>

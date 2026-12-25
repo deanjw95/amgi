@@ -64,10 +64,10 @@ export function formulaGroups(notes: Note[], deck: NoteDeck): FormulaGroup[] {
   return [...m.values()].sort((a, b) => Number(a.subject === '무선') - Number(b.subject === '무선') || (a.lecture ?? Infinity) - (b.lecture ?? Infinity));
 }
 
-/** A few formulas for one session: the ones already begun first, then new ones in lecture order. */
-export function pickFormulas(notes: Note[], stats: FormulaStats, count: number): Note[] {
+/** Every formula still in steps 1 to 3: the ones already begun first, then new ones in lecture order. */
+export function pickFormulas(notes: Note[], stats: FormulaStats): Note[] {
   const open = notes.filter((n) => stepOf(stats, n.id) <= 3);
-  return [...open.filter((n) => stats[n.id]), ...open.filter((n) => !stats[n.id])].slice(0, count);
+  return [...open.filter((n) => stats[n.id]), ...open.filter((n) => !stats[n.id])];
 }
 
 /** The whole formula without blanks. A blank that starts with + or - stays bare, so KaTeX keeps the space around the sign. */

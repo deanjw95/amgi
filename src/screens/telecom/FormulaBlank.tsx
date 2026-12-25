@@ -25,7 +25,7 @@ export default function FormulaBlank({ go, deck, group: key }: { go: Go; deck: N
   const save = () => {
     recordBlankPage(list.map((n) => n.id), written, names);
     const missed = list.filter((n) => !written.has(n.id));
-    go(missed.length ? { name: 'formulaRun', notes: missed.slice(0, 5), group: key } : { name: 'formulaHome' });
+    go(missed.length ? { name: 'formulaRun', notes: missed, group: key } : { name: 'formulaHome' });
   };
 
   return (
