@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Go } from '../../App';
-import { DRILLS, pickDrills } from '../../lib/drills';
+import { DRILLS, drillsInUse, pickDrills } from '../../lib/drills';
 import { formulaGroups, pickFormulas, stepOf, STEP_NAMES, type Step } from '../../lib/formulas';
 import { useVocab } from '../../lib/store';
 import { deckOf, NOTE_DECKS, type NoteDeck } from '../../lib/types';
@@ -10,10 +10,12 @@ const lectureKey = (deck: NoteDeck) => `formulaLecture-${deck}`;
 
 /** 공식 tab: one lecture's formulas by name only, each with how far its hints have been taken away. */
 export default function FormulaHome({ go, deck }: { go: Go; deck: NoteDeck }) {
-  const { notes, drafts, formulaStats } = useVocab();
+  const { notes, drafts, formulaStats, removeNote } = useVocab();
   const label = NOTE_DECKS[deck].label;
   const groups = useMemo(() => formulaGroups(notes, deck), [notes, deck]);
   const [picked, setPicked] = useState(() => localStorage.getItem(lectureKey(deck)));
+  /** The formulas ticked for deleting, or null when the list is for practising. */
+  const [doomed, setDoomed] = useState<Set<string> | null>(null);
   // the lecture used last, or the first one with something left to learn
   const group = groups.find((g) => g.key === picked) ?? groups.find((g) => g.notes.some((n) => stepOf(formulaStats, n.id) < 5)) ?? groups[0];
 
@@ -31,10 +33,24 @@ export default function FormulaHome({ go, deck }: { go: Go; deck: NoteDeck }) {
   const choose = (key: string) => {
     localStorage.setItem(lectureKey(deck), key);
     setPicked(key);
+    setDoomed(null);
   };
   const next = pickFormulas(group.notes, formulaStats);
   const ready = !next.length; // every formula can be written from its name
-  const drills = group.subject === '통신' ? DRILLS.filter((d) => d.lecture === group.lecture) : [];
+  const drills = group.subject === '통신' ? drillsInUse(DRILLS, [...notes, ...drafts]).filter((d) => d.lecture === group.lecture) : [];
+  const tick = (id: string) =>
+    setDoomed((d) => {
+      const s = new Set(d);
+      if (!s.delete(id)) s.add(id);
+      return s;
+    });
+  const removeTicked = async () => {
+    const gone = group.notes.filter((n) => doomed?.has(n.id));
+    const what = gone.length === 1 ? `"${gone[0].prompt}" 공식을` : `공식 ${gone.length}개를`;
+    if (!gone.length || !confirm(`${what} 지울까요? 카드 목록과 복습에서도 사라지고, 되돌릴 수 없어요.`)) return;
+    setDoomed(null);
+    for (const n of gone) await removeNote(n.id);
+  };
   const done = group.notes.filter((n) => stepOf(formulaStats, n.id) === 5).length;
 
   return (
@@ -69,11 +85,21 @@ export default function FormulaHome({ go, deck }: { go: Go; deck: NoteDeck }) {
       <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div className="row">
           <h2 className="h2 grow">{group.label} 공식 목차</h2>
-          <span className="small muted">다 외움 {done}/{group.notes.length}</span>
+          {!doomed && <span className="small muted">다 외움 {done}/{group.notes.length}</span>}
+          <button className="chip-btn" onClick={() => setDoomed(doomed ? null : new Set())}>{doomed ? '취소' : '지우기'}</button>
         </div>
         <div className="list drill-list">
           {group.notes.map((n) => {
             const s = stepOf(formulaStats, n.id);
+            if (doomed) {
+              const on = doomed.has(n.id);
+              return (
+                <button key={n.id} className="item fdoom" aria-pressed={on} onClick={() => tick(n.id)}>
+                  <span className="bubble">{on && <Icon name="check" size={16} stroke={3} />}</span>
+                  <b className="grow" style={{ fontSize: 15, lineHeight: 1.45 }}>{n.prompt}</b>
+                </button>
+              );
+            }
             return (
               <button key={n.id} className="item" onClick={() => go({ name: 'formulaRun', notes: [n], group: group.key })}>
                 <b className="grow" style={{ fontSize: 15, lineHeight: 1.45 }}>{n.prompt}</b>
@@ -82,7 +108,13 @@ export default function FormulaHome({ go, deck }: { go: Go; deck: NoteDeck }) {
             );
           })}
         </div>
-        <span className="note">목차에는 이름만 있어요. 이름을 보고 식이 떠오르는지 먼저 확인해 보세요. 누르면 그 공식만 연습해요.</span>
+        {doomed ? (
+          <div className="fdoom-bar">
+            <button className="btn danger" disabled={!doomed.size} onClick={() => void removeTicked()}>{doomed.size ? `고른 공식 ${doomed.size}개 지우기` : '지울 공식을 골라 주세요'}</button>
+          </div>
+        ) : (
+          <span className="note">목차에는 이름만 있어요. 이름을 보고 식이 떠오르는지 먼저 확인해 보세요. 누르면 그 공식만 연습해요.</span>
+        )}
       </section>
     </main>
   );

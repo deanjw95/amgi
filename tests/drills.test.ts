@@ -1,6 +1,6 @@
 import katex from 'katex';
 import { describe, expect, it } from 'vitest';
-import { addResult, choicesOf, DRILLS, drillsForNote, matchTyped, parseTyped, pickDrills, type Problem } from '../src/lib/drills';
+import { addResult, choicesOf, DRILLS, drillsForNote, drillsInUse, matchTyped, parseTyped, pickDrills, type Problem } from '../src/lib/drills';
 
 /** Repeatable random numbers. */
 function seeded(seed: number) {
@@ -240,5 +240,13 @@ describe('practice', () => {
   it('finds the problems for a card', () => {
     expect(drillsForNote('n:통신-1-angular-freq').map((d) => d.id)).toEqual(['angular-freq']);
     expect(drillsForNote('n:some-own-card')).toEqual([]);
+  });
+
+  it('drops the problems of deleted cards, but only in lectures that have cards', () => {
+    const card = (id: string, lecture: number) => ({ id: `n:통신-${id}`, subject: '통신' as const, lecture });
+    const used = drillsInUse(DRILLS, [card('1-omega-t', 1), card('1-power', 1)]);
+    expect(used.filter((d) => d.lecture === 1).map((d) => d.id)).toEqual(['angular-freq', 'omega-t', 'power']);
+    expect(used.filter((d) => d.lecture === 2)).toEqual(DRILLS.filter((d) => d.lecture === 2));
+    expect(drillsInUse(DRILLS, [])).toEqual(DRILLS);
   });
 });
