@@ -357,3 +357,10 @@ select.input { appearance: auto; }
 .fcheck .grow { display: flex; flex-direction: column; gap: 6px; }
 .fcheck b { font-size: 14px; }
 .fcheck .grow { font-size: 16px; font-weight: 400; } /* not on .tex: it sets its own size to fit */
+
+.chip-btn { flex: 0 0 auto; min-height: 44px; margin: -8px 0; padding: 0 14px; border: 0; border-radius: 999px; background: var(--surface); color: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.fdoom .bubble { width: 26px; height: 26px; border-color: var(--muted); }
+.fdoom[aria-pressed='true'] .bubble { background: var(--again); border-color: var(--again); color: #fff; }
+.fdoom-bar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); }
+.fdoom-bar .btn { width: 100%; box-shadow: 0 4px 16px rgb(0 0 0 / .14); }
+.fdoom-bar .btn:disabled { opacity: 1; background: var(--surface-2); color: var(--ink-2); }

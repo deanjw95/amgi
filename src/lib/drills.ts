@@ -1,6 +1,7 @@
 // 대입 문제: one small "put the numbers in" problem per formula, with new numbers every time.
 // The answer is always computed here, never typed in. Text may hold inline TeX between $ signs.
 import { shuffle } from './quiz';
+import type { Note } from './types';
 
 export type Rng = () => number;
 
@@ -372,6 +373,9 @@ export const DRILL_LECTURES = [...new Set(DRILLS.map((d) => d.lecture))];
 
 const noteIds = (d: Drill) => d.cards.map((c) => `n:통신-${c}`);
 export const drillsForNote = (noteId: string) => DRILLS.filter((d) => noteIds(d).includes(noteId));
+/** Drills still worth asking: a lecture's drill goes away once the learner has deleted every card it practises. */
+export const drillsInUse = (drills: Drill[], cards: Pick<Note, 'id' | 'subject' | 'lecture'>[]) =>
+  drills.filter((d) => notesForDrill(d, cards).length > 0 || !cards.some((n) => n.subject === '통신' && n.lecture === d.lecture));
 export const notesForDrill = <T extends { id: string }>(d: Drill, notes: T[]) => notes.filter((n) => noteIds(d).includes(n.id));
 
 /** The five choices in random order. */

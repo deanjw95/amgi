@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Go } from '../../App';
-import { DRILL_LECTURES, DRILLS, pickDrills } from '../../lib/drills';
+import { DRILL_LECTURES, DRILLS, drillsInUse, pickDrills } from '../../lib/drills';
 import { useVocab } from '../../lib/store';
 import { Icon } from '../../ui';
 
@@ -9,7 +9,7 @@ const COUNT = 10;
 
 /** Pick lectures and start, or tap one formula to practise only that. */
 export default function DrillHome({ go }: { go: Go }) {
-  const { notes, drillStats } = useVocab();
+  const { notes, drafts, drillStats } = useVocab();
   const [lectures, setLectures] = useState<number[]>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(LECTURES_KEY) ?? '') as number[];
@@ -25,7 +25,7 @@ export default function DrillHome({ go }: { go: Go }) {
     localStorage.setItem(LECTURES_KEY, JSON.stringify(next));
     setLectures(next);
   };
-  const pool = DRILLS.filter((d) => lectures.includes(d.lecture));
+  const pool = drillsInUse(DRILLS, [...notes, ...drafts]).filter((d) => lectures.includes(d.lecture));
 
   return (
     <main className="page">
